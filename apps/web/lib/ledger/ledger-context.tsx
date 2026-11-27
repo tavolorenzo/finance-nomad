@@ -15,6 +15,7 @@ import { buildPersonSettlementBundle } from './settlement'
 import { applyBundleDelta, applyDeletionDelta, applyConfirmationDelta, applyUpdateDelta } from './balance'
 import { syncEngine, type SyncState } from '../sync/sync-engine'
 import { getCachedSnapshot, saveCachedSnapshot } from '../storage/outbox-db'
+import { syncThemeFromRemote } from '../theme'
 
 interface BootstrapData {
   userId: string
@@ -136,6 +137,9 @@ export function LedgerProvider({
       if (res.ok) {
         const fresh: BootstrapData = await res.json()
         setSettings(fresh.settings)
+        if (fresh.settings?.theme) {
+          syncThemeFromRemote(fresh.settings.theme)
+        }
         setAccounts(fresh.accounts)
         setCategories(fresh.categories)
         setPeople(fresh.people)

@@ -1,6 +1,9 @@
+import { cookies } from 'next/headers'
 import { Inter, Space_Grotesk, IBM_Plex_Mono } from 'next/font/google'
 import './globals.css'
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
+import { ThemeSync } from '@/components/ThemeSync'
+import { THEME_COOKIE_NAME, THEME_INIT_SCRIPT } from '@/lib/theme'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -32,25 +35,17 @@ export const metadata = {
   }
 }
 
-const themeScript = `
-  try {
-    const saved = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (saved === 'dark' || (!saved && prefersDark)) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-    }
-  } catch (e) {}
-`
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieTheme = cookies().get(THEME_COOKIE_NAME)?.value
+  const ssrDataTheme = cookieTheme === 'dark' || cookieTheme === 'light' ? cookieTheme : undefined
+
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" data-theme={ssrDataTheme} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className={`${inter.variable} ${spaceGrotesk.variable} ${ibmPlexMono.variable} font-sans`} suppressHydrationWarning>
+        <ThemeSync />
         <ServiceWorkerRegister />
         {children}
       </body>

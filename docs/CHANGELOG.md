@@ -12,6 +12,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.30.4] - 2026-11-28
+### Corregido
+- **Navegación y copy contextual para tarjetas de crédito en `/accounts/[id]` y `/accounts/[id]/edit` (`AccountDetailClient.tsx`, `accounts/[id]/edit/page.tsx`, `AccountForm.tsx`, PRD §4.2)**:
+  - Cuando `account.type === 'credit_card'`, el enlace superior de retorno navega a `/cards` con el texto **"Volver a tarjetas de crédito"** y la acción de edición muestra **"Editar tarjeta"** (en lugar de "Volver a Cuentas" y "Editar cuenta").
+  - Se alinea el copy contextual de historial/estado vacío en `AccountDetailClient`, el encabezado y retorno de `/accounts/[id]/edit` y el botón **"Desactivar/Reactivar tarjeta"** en `AccountForm`.
+  - Cobertura unitaria en `AccountDetailClient.test.tsx` para ambos tipos de producto (`savings` y `credit_card`).
+
+## [2.30.3] - 2026-11-28
+### Corregido
+- **Eliminación de parpadeo Claro/Oscuro (FOUC) y persistencia unificada de tema (`lib/theme.ts`, `globals.css`, `app/layout.tsx`, `ThemeSync.tsx`, `ThemeToggle.tsx`, `settings/page.tsx`, `settings/actions.ts`, `ledger-context.tsx`, PRD §4.9)**:
+  - Valor por defecto unificado en **`system`**: soporte nativo en CSS mediante `@media (prefers-color-scheme: dark)` sobre `:root:not([data-theme="light"])` y `color-scheme` para evitar cualquier flash antes de la ejecución de JavaScript.
+  - Renderizado SSR consciente del tema leyendo la cookie `fn_theme` en `RootLayout` (`data-theme="light" | "dark"` en `<html>`, o ausente en modo `system`) y script inline pre-paint compatible con navegación offline cacheada por Service Worker.
+  - Nuevo sincronizador cliente `ThemeSync` que escucha cambios en vivo del tema del sistema operativo (`matchMedia`) y eventos `storage` entre pestañas.
+  - Persistencia en Supabase (`user_settings.theme` vía `updateTheme`), sincronización inicial en dispositivos nuevos desde `/api/bootstrap` (`LedgerContext`) y cobertura unitaria en `lib/theme.test.ts` y `ThemeToggle.test.tsx`.
+
 ## [2.30.2] - 2026-11-28
 ### Corregido
 - **Normalización visual del módulo Préstamos (`/loans`, `/loans/new`, `/loans/[id]`, `LoansClient`, `LoanCard`, `LoanDetailClient`, `LoanForm`, `AmortizationTable`, `PayLoanInstallmentModal`, `QuickLoansWidget`)**:

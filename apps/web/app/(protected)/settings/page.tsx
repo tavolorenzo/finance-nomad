@@ -16,13 +16,17 @@ import type { ActiveCurrency } from '@/lib/types'
 export default async function SettingsPage() {
   const supabase = await createClient()
   const user = await getAuthenticatedUser(supabase)
-  let settings: { display_currency: string; active_currencies?: ActiveCurrency[] } | null = null
+  let settings: {
+    display_currency: string
+    active_currencies?: ActiveCurrency[]
+    theme?: 'system' | 'light' | 'dark'
+  } | null = null
 
   if (user) {
     try {
       const { data } = await supabase
         .from('user_settings')
-        .select('display_currency, active_currencies')
+        .select('display_currency, active_currencies, theme')
         .eq('user_id', user.id)
         .maybeSingle()
       settings = data
@@ -40,7 +44,7 @@ export default async function SettingsPage() {
 
       <div className="bg-surface-1 border border-border rounded-card p-4">
         <p className="text-sm font-medium text-text-secondary mb-2">Apariencia</p>
-        <ThemeToggle />
+        <ThemeToggle initialTheme={settings?.theme} />
         <p className="text-xs text-text-muted mt-2">
           Elegí entre tema claro, oscuro o según la preferencia de tu sistema.
         </p>

@@ -2,30 +2,44 @@
 
 import { useEffect, useState } from 'react'
 import { Sun, Moon, Laptop } from 'lucide-react'
+import { updateTheme } from '@/app/(protected)/settings/actions'
+import {
+  DEFAULT_THEME,
+  normalizeTheme,
+  persistThemeLocally,
+  readStoredTheme,
+  type ThemePreference
+} from '@/lib/theme'
 
-type Theme = 'light' | 'dark' | 'system'
+interface ThemeToggleProps {
+  initialTheme?: ThemePreference
+}
 
-export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>('system')
+export function ThemeToggle({ initialTheme }: ThemeToggleProps) {
+  const [theme, setTheme] = useState<ThemePreference>(() => normalizeTheme(initialTheme ?? DEFAULT_THEME))
 
   useEffect(() => {
-    const saved = localStorage.getItem('theme') as Theme | null
-    if (saved === 'light' || saved === 'dark') {
-      setTheme(saved)
+    const local = readStoredTheme()
+    if (local) {
+      setTheme(local)
+      persistThemeLocally(local)
+    } else if (initialTheme) {
+      const normalized = normalizeTheme(initialTheme)
+      setTheme(normalized)
+      persistThemeLocally(normalized)
     } else {
-      setTheme('system')
+      setTheme(DEFAULT_THEME)
     }
-  }, [])
+  }, [initialTheme])
 
-  function applyTheme(next: Theme) {
+  function applyTheme(next: ThemePreference) {
     setTheme(next)
-    if (next === 'system') {
-      localStorage.removeItem('theme')
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-      document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light')
-    } else {
-      localStorage.setItem('theme', next)
-      document.documentElement.setAttribute('data-theme', next)
+    persistThemeLocally(next)
+
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      updateTheme(next).catch(() => {
+        // En modo offline o fallo de red, la preferencia ya quedó guardada localmente
+      })
     }
   }
 

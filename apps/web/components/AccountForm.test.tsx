@@ -247,7 +247,7 @@ describe('AccountForm', () => {
     render(<AccountForm institutions={mockInstitutions} account={mockAccount} />)
 
     expect(screen.getByRole('button', { name: /guardar cambios/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /desactivar cuenta/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /desactivar tarjeta/i })).toBeInTheDocument()
 
     const nameInput = screen.getByLabelText(/nombre de la cuenta/i)
     fireEvent.change(nameInput, { target: { value: 'Visa Signature' } })

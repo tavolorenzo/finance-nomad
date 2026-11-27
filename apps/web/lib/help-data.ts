@@ -783,6 +783,15 @@ export const FAQ_ITEMS: FaqItem[] = [
     relatedWikiSlug: 'modo-offline-y-sincronizacion'
   },
   {
+    id: 'faq-theme-preference',
+    question: '¿Cómo funciona el tema Claro, Oscuro o Sistema y dónde se guarda mi elección?',
+    answer: 'Por defecto Finance Nomad usa el modo "Sistema", adaptándose automáticamente al aspecto claro u oscuro de tu dispositivo. Si elegís un tema específico desde Ajustes > Apariencia, se guarda al instante en tu navegador (localStorage y cookie para evitar parpadeos al cargar) y también se sincroniza en tu cuenta para respetarlo cuando iniciés sesión desde otro dispositivo.',
+    category: 'offline',
+    categoryLabel: 'Offline & Datos',
+    tags: ['tema', 'oscuro', 'claro', 'sistema', 'apariencia', 'dark mode', 'ajustes'],
+    relatedWikiSlug: 'modo-offline-y-sincronizacion'
+  },
+  {
     id: 'faq-transactions-pagination',
     question: '¿Por qué los movimientos se muestran paginados en lugar de una lista interminable?',
     answer: 'Para prevenir el scroll infinito y mantener la interfaz ágil incluso con cientos o miles de operaciones registradas. Al paginar en bloques de 20 movimientos (y 10 en cobros de personas), el navegador consume menos memoria y renderiza fluidamente en cualquier teléfono. Podés recorrer las páginas con los botones Anterior/Siguiente o los números de página, y cargar lotes más antiguos cuando llegues al final.',

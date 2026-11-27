@@ -325,7 +325,13 @@ export function AccountForm({
           disabled={loading || !isOnline}
           className="w-full border border-border text-text-primary py-3 rounded-control font-medium hover:bg-surface-2 transition disabled:opacity-50"
         >
-          {account.is_active ? 'Desactivar cuenta' : 'Reactivar cuenta'}
+          {account.is_active
+            ? isEditingCreditCard
+              ? 'Desactivar tarjeta'
+              : 'Desactivar cuenta'
+            : isEditingCreditCard
+            ? 'Reactivar tarjeta'
+            : 'Reactivar cuenta'}
         </button>
       )}
 

@@ -172,6 +172,14 @@ describe('AccountDetailClient', () => {
       />
     )
 
+    expect(screen.getByRole('link', { name: /volver a cuentas/i })).toHaveAttribute(
+      'href',
+      '/accounts'
+    )
+    expect(screen.getByRole('link', { name: /editar cuenta/i })).toHaveAttribute(
+      'href',
+      '/accounts/acc-savings/edit'
+    )
     expect(screen.getByRole('heading', { name: 'Caja de Ahorro USD' })).toBeInTheDocument()
     expect(screen.getAllByText('Itaú Uruguay').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText(/Período contable:/i)).toBeInTheDocument()
@@ -194,6 +202,16 @@ describe('AccountDetailClient', () => {
       />
     )
 
+    expect(screen.getByRole('link', { name: /volver a tarjetas de crédito/i })).toHaveAttribute(
+      'href',
+      '/cards'
+    )
+    expect(screen.getByRole('link', { name: /editar tarjeta/i })).toHaveAttribute(
+      'href',
+      '/accounts/card-visa/edit'
+    )
+    expect(screen.queryByRole('link', { name: /volver a cuentas/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /editar cuenta/i })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Visa Infinite' })).toBeInTheDocument()
     expect(screen.getAllByText(/UYU/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getAllByText(/USD/i).length).toBeGreaterThanOrEqual(1)

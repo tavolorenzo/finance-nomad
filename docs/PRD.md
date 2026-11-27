@@ -156,7 +156,7 @@ Las mutaciones se empaquetan en el cliente como **Ledger Bundles** atómicos e i
 
 ### 4.9. Ajustes y Sistema (`/settings`)
 * Selector de divisa global preferida (`display_currency`).
-* Selector de tema visual Claro / Oscuro con persistencia en preferencias (`ThemeToggle`).
+* Selector de tema visual Claro / Oscuro / Sistema (valor por defecto `system`) con renderizado SSR sin parpadeo vía cookie `fn_theme`, persistencia local (`localStorage`) y sincronización en `user_settings.theme` (`ThemeToggle`, `ThemeSync`).
 * Envío de correo para restablecimiento de contraseña (`SendResetLinkButton` y flujo `/auth/update-password`).
 * Acceso directo al Centro de Ayuda & Wiki y disparador del Onboarding Tour (`TourTriggerButton`).
 * Ficha de Información del Sistema (`SystemInfoCard`): versión actual de la aplicación, commit de Git abreviado, entorno de ejecución y botón manual **"Buscar actualización"**.
@@ -240,7 +240,7 @@ Las mutaciones se empaquetan en el cliente como **Ledger Bundles** atómicos e i
 CREATE TABLE user_settings (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     display_currency VARCHAR(5) NOT NULL DEFAULT 'EUR',
-    theme VARCHAR(10) NOT NULL DEFAULT 'dark',
+    theme VARCHAR(10) NOT NULL DEFAULT 'system',
     whatsapp_template TEXT NULL,
     active_currencies JSONB NOT NULL DEFAULT '[
       {"code": "EUR", "mode": "auto"},

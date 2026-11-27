@@ -343,18 +343,18 @@ export function AccountDetailClient({
       {/* Navegación superior */}
       <div className="flex items-center justify-between">
         <Link
-          href={`/accounts`}
+          href={isCreditCard ? '/cards' : '/accounts'}
           className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition"
         >
           <span>←</span>
-          <span>Volver a Cuentas</span>
+          <span>{isCreditCard ? 'Volver a tarjetas de crédito' : 'Volver a Cuentas'}</span>
         </Link>
         <Link
           href={`/accounts/${account.id}/edit`}
           className="inline-flex items-center gap-1 text-xs text-text-secondary hover:text-accent transition"
         >
           <Edit2 size={13} />
-          <span>Editar cuenta</span>
+          <span>{isCreditCard ? 'Editar tarjeta' : 'Editar cuenta'}</span>
         </Link>
       </div>
 
@@ -636,6 +636,8 @@ export function AccountDetailClient({
               <p className="text-xs text-text-muted">
                 {filterMode === 'period'
                   ? `Registros del período ${formatAccountingPeriodLabel(selectedPeriod)}`
+                  : isCreditCard
+                  ? 'Historial completo de la tarjeta'
                   : 'Historial completo de la cuenta'}
               </p>
             </div>
@@ -672,6 +674,8 @@ export function AccountDetailClient({
               <p>
                 {filterMode === 'period'
                   ? `No hay movimientos registrados en ${formatAccountingPeriodLabel(selectedPeriod)}.`
+                  : isCreditCard
+                  ? 'Esta tarjeta no tiene movimientos registrados todavía.'
                   : 'Esta cuenta no tiene movimientos registrados todavía.'}
               </p>
               <p className="text-xs text-text-muted">
