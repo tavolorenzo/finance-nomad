@@ -152,9 +152,14 @@ export const WIKI_ARTICLES: WikiArticle[] = [
         content: 'Las cuotas futuras PENDING no reducen por adelantado tu saldo de dinero actual, pero sí computan en el límite de crédito consumido y en los compromisos proyectados de los próximos meses. De esta forma, siempre sabés cuánto margen tenés sin distorsionar tu patrimonio de hoy.'
       },
       {
-        title: 'Pago del Resumen de Tarjeta y Mes Contable Imputado',
-        content: 'El pago de la tarjeta no es un gasto nuevo (el gasto ya se computó al comprar), sino una transferencia interna entre tu cuenta bancaria y tu tarjeta de crédito. Como los resúmenes cierran a fin de mes pero suelen vencer en los primeros días del mes siguiente, el modal "Registrar pago" te permite seleccionar qué resumen estás cancelando (por ejemplo, registrar el pago el 4 de noviembre pero imputarlo al resumen de octubre). De esta manera, el dinero sale del banco en la fecha real del pago y el resumen de octubre queda marcado como saldado sin distorsionar el mes en curso.',
+        title: 'Pago Bimonetario (Pesos y Dólares) y Mes Contable Imputado',
+        content: 'El pago de la tarjeta no es un gasto nuevo (el gasto ya se computó al comprar), sino una transferencia interna entre tu cuenta bancaria y tu tarjeta de crédito. El modal "Registrar pago" incluye un selector de Moneda del pago (ej. moneda local o USD): si pagás el saldo en dólares desde una cuenta en dólares, debita 1:1 sin aplicar ninguna conversión cambiaria; si pagás desde otra divisa, te ofrece la cotización automática con opción de editarla manualmente. Además, podés seleccionar qué resumen estás cancelando (mes contable) para que el dinero salga del banco en la fecha real del pago y amortice el resumen correcto sin distorsionar el mes en curso.',
         tip: 'Pagar la tarjeta nunca reduce tu presupuesto de consumo mensual porque se registra contablemente como TRANSFER.'
+      },
+      {
+        title: 'Reintegros y Arrastre Automático de Saldo a Favor',
+        content: 'Cuando recibís un reintegro (devolución o ajuste positivo) en tu tarjeta de crédito, la cabecera cambia automáticamente a "Saldo neto del resumen" para mostrarte cuánto queda realmente a pagar o tu saldo "A favor". Si el reintegro supera los consumos de ese mes, el remanente positivo se arrastra automáticamente al período contable siguiente dentro de la misma moneda (sin crear movimientos duplicados en el libro diario) y descuenta los consumos o cuotas futuros hasta agotarse.',
+        tip: 'Si tenés saldo a favor en moneda local pero consumos en dólares, cada divisa mantiene su propio neto independiente para no mezclar monedas.'
       },
       {
         title: 'Carga Rápida en Bloque (Bulk Ingest) y Pegado Mágico',
@@ -167,7 +172,7 @@ export const WIKI_ARTICLES: WikiArticle[] = [
         tip: 'Durante los últimos 5 y los primeros 5 días de cada mes, el Dashboard te mostrará un recordatorio directo para conciliar tus tarjetas en segundos.'
       }
     ],
-    relatedFaqIds: ['faq-card-analytics-center', 'faq-card-installments', 'faq-card-payment', 'faq-card-payment-period', 'faq-card-dates', 'faq-card-bulk', 'faq-card-magic-paste', 'faq-card-accounting-period', 'faq-card-verify-statement']
+    relatedFaqIds: ['faq-card-analytics-center', 'faq-card-installments', 'faq-card-payment', 'faq-card-pay-usd', 'faq-card-credit-carryover', 'faq-card-payment-period', 'faq-card-dates', 'faq-card-bulk', 'faq-card-magic-paste', 'faq-card-accounting-period', 'faq-card-verify-statement']
   },
   {
     id: 'wiki-people',
@@ -571,6 +576,24 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cards',
     categoryLabel: 'Tarjetas de crédito & Cuotas',
     tags: ['pago tarjeta', 'transferencia', 'presupuesto', 'consumo', 'duplicado'],
+    relatedWikiSlug: 'tarjetas-de-credito-y-cuotas'
+  },
+  {
+    id: 'faq-card-pay-usd',
+    question: '¿Cómo pago el saldo en dólares de mi tarjeta sin usar cotización ni convertir a moneda local?',
+    answer: 'Al tocar "Registrar pago" en tu tarjeta, elegí "USD" en el selector "Moneda del pago". Si tenés una cuenta bancaria en dólares, la app la sugiere automáticamente y debita el monto exacto 1:1 en USD sin aplicar conversión cambiaria. Si elegís pagar ese saldo en dólares desde una cuenta en otra moneda, podés usar la cotización sugerida o escribir manualmente el tipo de cambio de tu banco.',
+    category: 'cards',
+    categoryLabel: 'Tarjetas de crédito & Cuotas',
+    tags: ['pago tarjeta', 'dólares', 'usd', 'bimonetario', 'sin conversión', '1:1', 'cotización'],
+    relatedWikiSlug: 'tarjetas-de-credito-y-cuotas'
+  },
+  {
+    id: 'faq-card-credit-carryover',
+    question: '¿Qué pasa si tengo un reintegro en la tarjeta que supera los consumos del mes?',
+    answer: 'La tarjeta pasa a mostrar "Saldo neto del resumen" con una insignia verde "A favor" indicando el sobrante. Ese saldo a favor se arrastra automáticamente al mes contable siguiente dentro de la misma moneda (mostrando "Saldo a favor anterior") y va cubriendo tus consumos y cuotas futuras hasta agotarse, sin generar movimientos duplicados.',
+    category: 'cards',
+    categoryLabel: 'Tarjetas de crédito & Cuotas',
+    tags: ['reintegro', 'refund', 'saldo a favor', 'arrastre', 'devolución', 'tarjeta', 'resumen'],
     relatedWikiSlug: 'tarjetas-de-credito-y-cuotas'
   },
   {

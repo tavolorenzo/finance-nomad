@@ -645,6 +645,16 @@ export function CreditCardsDashboard({
                           <CheckCircle2 size={11} />
                           <span>Resumen pagado</span>
                         </span>
+                      ) : summary.isStatementCoveredByCredits ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium border bg-income/15 border-income/30 text-income">
+                          <CheckCircle2 size={11} />
+                          <span>Cubierto por saldo a favor</span>
+                        </span>
+                      ) : summary.statement.hasCreditBalance ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium border bg-income/15 border-income/30 text-income">
+                          <CheckCircle2 size={11} />
+                          <span>Saldo a favor</span>
+                        </span>
                       ) : summary.periodPaymentsInDisplay > 0 ? (
                         <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium border bg-accent/15 border-accent/30 text-accent font-mono tabular-nums amount">
                           Pago parcial: {formatMoney(summary.periodPaymentsInDisplay, displayCurrency)}
@@ -676,13 +686,49 @@ export function CreditCardsDashboard({
                     </div>
                   </div>
 
-                  {/* Importes Bimonetarios del Resumen Seleccionado */}
+                  {/* Importes Bimonetarios del Resumen Seleccionado (Consumos o Saldo neto si hay créditos/pagos/arrastre) */}
                   <div className="pt-1 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div className="space-y-1">
                       <p className="text-[11px] uppercase tracking-wider text-text-muted font-medium">
-                        Consumos {formatAccountingPeriodLabel(selectedPeriod)}
+                        {summary.statement.hasCreditsOrPayments
+                          ? `Saldo neto ${formatAccountingPeriodLabel(selectedPeriod)}`
+                          : `Consumos ${formatAccountingPeriodLabel(selectedPeriod)}`}
                       </p>
-                      {spendEntries.length > 0 ? (
+                      {summary.statement.hasCreditsOrPayments ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {Object.values(summary.statement.byCurrency)
+                            .filter(
+                              (d) =>
+                                d.spend > 0 ||
+                                d.credits > 0 ||
+                                d.payments > 0 ||
+                                d.carryoverIn > 0
+                            )
+                            .map((d) => {
+                              const isPositive = d.creditCarryoverOut > 0
+                              const isDue = d.amountDue > 0
+                              const badgeClass = isPositive
+                                ? 'bg-income/10 border-income/30 text-income'
+                                : isDue
+                                ? 'bg-expense/10 border-expense/30 text-expense'
+                                : 'bg-income/10 border-income/30 text-income'
+                              const displayVal = isPositive ? d.creditCarryoverOut : d.amountDue
+                              return (
+                                <span
+                                  key={d.currency}
+                                  className={`inline-flex items-baseline gap-1.5 px-2.5 py-1 rounded-control border font-mono tabular-nums amount text-base font-bold ${badgeClass}`}
+                                >
+                                  <span className="text-[10px] uppercase opacity-80">{d.currency}</span>
+                                  {isPositive ? '+' : ''}
+                                  {formatMoney(displayVal, d.currency)}
+                                  {isPositive && (
+                                    <span className="text-[10px] uppercase font-semibold">A favor</span>
+                                  )}
+                                </span>
+                              )
+                            })}
+                        </div>
+                      ) : spendEntries.length > 0 ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           {spendEntries.map(([curr, val]) => (
                             <span
@@ -697,6 +743,14 @@ export function CreditCardsDashboard({
                       ) : (
                         <p className="font-mono tabular-nums amount text-base font-semibold text-text-secondary">
                           Sin consumos en este período
+                        </p>
+                      )}
+                      {summary.statement.hasCarryoverIn && (
+                        <p className="text-[11px] text-income font-mono tabular-nums amount">
+                          Incluye saldo a favor anterior:{' '}
+                          {Object.entries(summary.carryoverInByCurrency)
+                            .map(([c, a]) => `+${formatMoney(a, c)}`)
+                            .join(' + ')}
                         </p>
                       )}
                     </div>
@@ -805,6 +859,8 @@ export function CreditCardsDashboard({
                       currentBalance={summary.currentBalance}
                       fundingAccounts={allAccounts}
                       initialPeriod={selectedPeriod}
+                      periodDueByCurrency={summary.periodDueByCurrency}
+                      periodCreditBalanceByCurrency={summary.periodCreditBalanceByCurrency}
                     />
                   </div>
                 </div>

@@ -14,6 +14,38 @@ export interface ClosingInfo {
   label: string
 }
 
+export interface CardCurrencyStatementDetail {
+  currency: string
+  /** Consumos (OUTCOME) brutos del período */
+  spend: number
+  /** Reintegros (INCOME) y ajustes positivos del período */
+  credits: number
+  /** Pagos (TRANSFER > 0) imputados al período */
+  payments: number
+  /** Saldo a favor arrastrado de períodos anteriores (>= 0) */
+  carryoverIn: number
+  /** Balance neto del período considerando arrastre (> 0 = saldo a favor, < 0 = a pagar) */
+  netBalance: number
+  /** Monto neto a pagar en este período (>= 0) */
+  amountDue: number
+  /** Saldo a favor remanente al cierre de este período que se arrastra al siguiente (>= 0) */
+  creditCarryoverOut: number
+}
+
+export interface CardStatementPeriodResult {
+  byCurrency: Record<string, CardCurrencyStatementDetail>
+  /** True si hay al menos un reintegro, pago, ajuste o saldo a favor arrastrado en el período */
+  hasCreditsOrPayments: boolean
+  /** True si queda algún saldo a favor positivo al cierre del período */
+  hasCreditBalance: boolean
+  /** True si existe saldo a favor arrastrado de períodos anteriores */
+  hasCarryoverIn: boolean
+  /** True si hubo consumos y quedaron totalmente cubiertos (por pagos, reintegros o arrastre) */
+  isFullyCovered: boolean
+  /** True si hubo consumos cubiertos exclusivamente por reintegros/arrastre (sin pagos registrados) */
+  isCoveredByCredits: boolean
+}
+
 export interface CardPeriodSummary {
   account: CardAccountWithInstitution
   institutionName: string
@@ -23,16 +55,28 @@ export interface CardPeriodSummary {
   currentBalance: number
   /** Gastos (OUTCOME) del período seleccionado agrupados por moneda original */
   periodSpendByCurrency: Record<string, number>
+  /** Reintegros (INCOME) y ajustes positivos del período agrupados por moneda */
+  periodCreditsByCurrency: Record<string, number>
+  /** Saldo a favor arrastrado de períodos anteriores por moneda */
+  carryoverInByCurrency: Record<string, number>
   /** Pagos registrados (TRANSFER entrantes) del período seleccionado agrupados por moneda */
   periodPaymentsByCurrency: Record<string, number>
-  /** Saldo neto adeudado en el resumen del período por moneda */
+  /** Saldo neto del resumen del período por moneda (considerando arrastre: > 0 a favor, < 0 a pagar) */
   periodBalanceByCurrency: Record<string, number>
+  /** Monto neto a pagar por moneda en el período (>= 0) */
+  periodDueByCurrency: Record<string, number>
+  /** Saldo a favor remanente por moneda al cierre del período (>= 0) */
+  periodCreditBalanceByCurrency: Record<string, number>
+  /** Detalle completo por moneda y flags de estado del resumen */
+  statement: CardStatementPeriodResult
   /** Gasto del período consolidado en displayCurrency */
   periodSpendInDisplay: number
   /** Pagos del período consolidados en displayCurrency */
   periodPaymentsInDisplay: number
   /** Si el resumen del período cuenta con pagos registrados que cubren sus consumos */
   isStatementPaid: boolean
+  /** Si el resumen del período quedó cubierto por reintegros o saldo a favor arrastrado */
+  isStatementCoveredByCredits: boolean
   /** Porción de gasto propio (Personal) en el período en displayCurrency */
   periodPersonalInDisplay: number
   /** Porción de gasto de terceros (extensiones / compartidos) en el período en displayCurrency */
@@ -204,6 +248,138 @@ function round2(n: number): number {
 }
 
 /**
+ * Calcula el estado neto por moneda de una tarjeta de crédito para un período contable,
+ * arrastrando automáticamente cualquier saldo a favor positivo (> 0) de períodos anteriores
+ * dentro de la misma moneda (sin generar asientos duplicados en el ledger).
+ */
+export function computeCardStatementBalancesByPeriod({
+  accountId,
+  nativeCurrency,
+  transactions,
+  selectedPeriod
+}: {
+  accountId: string
+  nativeCurrency: string
+  transactions: MasterTransaction[]
+  selectedPeriod: string
+}): CardStatementPeriodResult {
+  const cardTxs = transactions.filter((t) => t.account_id === accountId)
+
+  const periodSet = new Set<string>([selectedPeriod])
+  const currencySet = new Set<string>([nativeCurrency])
+
+  type Bucket = {
+    spend: number
+    credits: number
+    payments: number
+    otherDebits: number
+  }
+
+  const bucketsByPeriod = new Map<string, Map<string, Bucket>>()
+
+  const getBucket = (period: string, curr: string): Bucket => {
+    let currMap = bucketsByPeriod.get(period)
+    if (!currMap) {
+      currMap = new Map<string, Bucket>()
+      bucketsByPeriod.set(period, currMap)
+    }
+    let bucket = currMap.get(curr)
+    if (!bucket) {
+      bucket = { spend: 0, credits: 0, payments: 0, otherDebits: 0 }
+      currMap.set(curr, bucket)
+    }
+    return bucket
+  }
+
+  for (const t of cardTxs) {
+    const effectivePeriod = (t.accounting_period || t.date.slice(0, 7)).slice(0, 7)
+    if (effectivePeriod > selectedPeriod) continue
+
+    periodSet.add(effectivePeriod)
+    const txCurr =
+      t.type === 'ADJUSTMENT'
+        ? t.currency_account || nativeCurrency
+        : t.currency_original || nativeCurrency
+    currencySet.add(txCurr)
+
+    const origAbs = Math.abs(Number(t.amount_original ?? t.amount_account) || 0)
+    const accNum = Number(t.amount_account) || 0
+    const accAbs = Math.abs(accNum)
+    const bucket = getBucket(effectivePeriod, txCurr)
+
+    if (t.type === 'OUTCOME') {
+      bucket.spend = round2(bucket.spend + origAbs)
+    } else if (t.type === 'INCOME') {
+      bucket.credits = round2(bucket.credits + origAbs)
+    } else if (t.type === 'TRANSFER') {
+      if (accNum > 0) {
+        bucket.payments = round2(bucket.payments + origAbs)
+      } else if (accNum < 0) {
+        bucket.otherDebits = round2(bucket.otherDebits + origAbs)
+      }
+    } else if (t.type === 'ADJUSTMENT') {
+      if (accNum > 0) {
+        bucket.credits = round2(bucket.credits + accAbs)
+      } else if (accNum < 0) {
+        bucket.otherDebits = round2(bucket.otherDebits + accAbs)
+      }
+    }
+  }
+
+  const sortedPeriods = Array.from(periodSet).sort()
+  const runningCarryover: Record<string, number> = {}
+  const byCurrency: Record<string, CardCurrencyStatementDetail> = {}
+
+  for (const p of sortedPeriods) {
+    const currMap = bucketsByPeriod.get(p)
+    for (const curr of currencySet) {
+      const b = currMap?.get(curr) ?? { spend: 0, credits: 0, payments: 0, otherDebits: 0 }
+      const carryoverIn = round2(runningCarryover[curr] ?? 0)
+      const debits = round2(b.spend + b.otherDebits)
+      const netBalance = round2(carryoverIn + b.credits + b.payments - debits)
+      const amountDue = netBalance < -0.005 ? round2(Math.abs(netBalance)) : 0
+      const creditCarryoverOut = netBalance > 0.005 ? round2(netBalance) : 0
+
+      runningCarryover[curr] = creditCarryoverOut
+
+      if (p === selectedPeriod) {
+        byCurrency[curr] = {
+          currency: curr,
+          spend: b.spend,
+          credits: b.credits,
+          payments: b.payments,
+          carryoverIn,
+          netBalance: Math.abs(netBalance) < 0.005 ? 0 : netBalance,
+          amountDue,
+          creditCarryoverOut
+        }
+      }
+    }
+  }
+
+  const details = Object.values(byCurrency)
+  const hasCreditsOrPayments = details.some(
+    (d) => d.credits > 0 || d.payments > 0 || d.carryoverIn > 0
+  )
+  const hasCreditBalance = details.some((d) => d.creditCarryoverOut > 0)
+  const hasCarryoverIn = details.some((d) => d.carryoverIn > 0)
+  const hasAnySpend = details.some((d) => d.spend > 0)
+  const hasAnyPayment = details.some((d) => d.payments > 0)
+  const allDueCovered = details.every((d) => d.amountDue <= 0.01)
+  const isFullyCovered = hasAnySpend && allDueCovered
+  const isCoveredByCredits = isFullyCovered && !hasAnyPayment
+
+  return {
+    byCurrency,
+    hasCreditsOrPayments,
+    hasCreditBalance,
+    hasCarryoverIn,
+    isFullyCovered,
+    isCoveredByCredits
+  }
+}
+
+/**
  * Calcula las métricas completas de una tarjeta de crédito para un período contable dado.
  */
 export function computeCardPeriodSummary({
@@ -228,15 +404,36 @@ export function computeCardPeriodSummary({
   const brand = detectCardBrand(account.name)
   const closingInfo = computeClosingInfo(account.closing_day, todayStr)
 
+  const statement = computeCardStatementBalancesByPeriod({
+    accountId: account.id,
+    nativeCurrency: account.currency_native,
+    transactions,
+    selectedPeriod: period
+  })
+
   let currentBalance = 0
   let pendingAmountInNative = 0
 
   const periodSpendByCurrency: Record<string, number> = {}
+  const periodCreditsByCurrency: Record<string, number> = {}
+  const carryoverInByCurrency: Record<string, number> = {}
   const periodPaymentsByCurrency: Record<string, number> = {}
   const periodBalanceByCurrency: Record<string, number> = {
     [account.currency_native]: 0
   }
+  const periodDueByCurrency: Record<string, number> = {}
+  const periodCreditBalanceByCurrency: Record<string, number> = {}
   const futureCommittedByCurrency: Record<string, number> = {}
+
+  for (const [curr, detail] of Object.entries(statement.byCurrency)) {
+    if (detail.spend > 0) periodSpendByCurrency[curr] = detail.spend
+    if (detail.credits > 0) periodCreditsByCurrency[curr] = detail.credits
+    if (detail.carryoverIn > 0) carryoverInByCurrency[curr] = detail.carryoverIn
+    if (detail.payments > 0) periodPaymentsByCurrency[curr] = detail.payments
+    periodBalanceByCurrency[curr] = detail.netBalance
+    if (detail.amountDue > 0) periodDueByCurrency[curr] = detail.amountDue
+    if (detail.creditCarryoverOut > 0) periodCreditBalanceByCurrency[curr] = detail.creditCarryoverOut
+  }
 
   let periodSpendInDisplay = 0
   let periodPaymentsInDisplay = 0
@@ -274,9 +471,6 @@ export function computeCardPeriodSummary({
     // 2. Análisis del período seleccionado (resumen mensual)
     if (effectivePeriod === period) {
       if (t.type === 'OUTCOME') {
-        periodSpendByCurrency[origCurr] = round2((periodSpendByCurrency[origCurr] || 0) + origAbs)
-        periodBalanceByCurrency[origCurr] = round2((periodBalanceByCurrency[origCurr] || 0) - origAbs)
-
         const displayVal = convert(origAbs, origCurr, displayCurrency)
         periodSpendInDisplay += displayVal
         if (isThirdPartyTransaction(t, peopleById)) {
@@ -292,29 +486,11 @@ export function computeCardPeriodSummary({
         if ((t.installment_total ?? 1) > 1) {
           activePlanKeys.add(t.parent_transaction_id || t.id)
         }
-      } else if (t.type === 'INCOME') {
-        periodBalanceByCurrency[origCurr] = round2((periodBalanceByCurrency[origCurr] || 0) + origAbs)
       } else if (t.type === 'TRANSFER') {
         const amt = Number(t.amount_account)
         if (amt > 0) {
-          // Pago acreditado a la tarjeta para amortizar el resumen
-          periodPaymentsByCurrency[origCurr] = round2(
-            (periodPaymentsByCurrency[origCurr] || 0) + origAbs
-          )
           periodPaymentsInDisplay += convert(origAbs, origCurr, displayCurrency)
-          periodBalanceByCurrency[origCurr] = round2(
-            (periodBalanceByCurrency[origCurr] || 0) + origAbs
-          )
-        } else {
-          periodBalanceByCurrency[origCurr] = round2(
-            (periodBalanceByCurrency[origCurr] || 0) - origAbs
-          )
         }
-      } else if (t.type === 'ADJUSTMENT') {
-        const sign = Number(t.amount_account) >= 0 ? 1 : -1
-        periodBalanceByCurrency[t.currency_account] = round2(
-          (periodBalanceByCurrency[t.currency_account] || 0) + sign * accAbs
-        )
       }
     }
 
@@ -339,7 +515,8 @@ export function computeCardPeriodSummary({
   futureCommittedInDisplay = round2(futureCommittedInDisplay)
 
   const isStatementPaid =
-    periodSpendInDisplay > 0 && periodPaymentsInDisplay >= periodSpendInDisplay - 0.01
+    statement.isFullyCovered && periodPaymentsInDisplay > 0
+  const isStatementCoveredByCredits = statement.isCoveredByCredits
 
   const creditLimit = Number(account.credit_limit) || 0
   const usedCredit = currentBalance < 0 ? Math.abs(currentBalance) : 0
@@ -362,11 +539,17 @@ export function computeCardPeriodSummary({
     closingInfo,
     currentBalance,
     periodSpendByCurrency,
+    periodCreditsByCurrency,
+    carryoverInByCurrency,
     periodPaymentsByCurrency,
     periodBalanceByCurrency,
+    periodDueByCurrency,
+    periodCreditBalanceByCurrency,
+    statement,
     periodSpendInDisplay,
     periodPaymentsInDisplay,
     isStatementPaid,
+    isStatementCoveredByCredits,
     periodPersonalInDisplay,
     periodThirdPartyInDisplay,
     futureCommittedByCurrency,

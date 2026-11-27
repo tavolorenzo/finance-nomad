@@ -126,4 +126,38 @@ describe('CreditCardsDashboard', () => {
     fireEvent.click(screen.getByLabelText('Período siguiente'))
     expect(screen.getByText('Cuota 2 de 2')).toBeInTheDocument()
   })
+
+  it('muestra Saldo neto e insignia Cubierto por saldo a favor cuando un reintegro cubre los consumos', () => {
+    const txsWithRefund: MasterTransaction[] = [
+      ...mockTransactions,
+      {
+        ...mockTransactions[0],
+        id: 'tx-refund',
+        type: 'INCOME',
+        amount_original: 30000,
+        amount_account: 30000,
+        installment_current: 1,
+        installment_total: 1,
+        notes: 'Reintegro comercial',
+        accounting_period: '2026-11'
+      }
+    ]
+
+    render(
+      <CreditCardsDashboard
+        initialAccounts={mockCards}
+        initialTransactions={txsWithRefund}
+        initialCategories={mockCategories}
+        initialPeople={mockPeople}
+        initialDisplayCurrency="UYU"
+        initialCustomRates={{ USD_UYU: 40, UYU_USD: 0.025 }}
+        initialPeriod="2026-11"
+        todayStr="2026-11-02"
+      />
+    )
+
+    expect(screen.getByText('Cubierto por saldo a favor')).toBeInTheDocument()
+    expect(screen.getByText(/Saldo neto Noviembre 2026/i)).toBeInTheDocument()
+    expect(screen.getByText('A favor')).toBeInTheDocument()
+  })
 })

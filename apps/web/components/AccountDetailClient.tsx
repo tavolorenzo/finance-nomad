@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { formatMoney } from '@/lib/currency'
 import { calculateAccountingPeriod, formatAccountingPeriodLabel } from '@/lib/ledger/builder'
+import { computeCardStatementBalancesByPeriod } from '@/lib/credit-cards/analytics'
 import { useOptionalLedger } from '@/lib/ledger/ledger-context'
 import { getCachedRate } from '@/lib/storage/fx-cache'
 import { ExpressAdjustModal } from '@/components/ExpressAdjustModal'
@@ -165,10 +166,15 @@ export function AccountDetailClient({
 
   // 2. Cálculos específicos del período contable seleccionado (`selectedPeriod`)
   const periodData = useMemo(() => {
-    const cardSpendByCurrency: Record<string, number> = {
-      [account.currency_native]: 0,
-      ...(account.currency_native !== 'USD' ? { USD: 0 } : {})
-    }
+    const cardStatement = isCreditCard
+      ? computeCardStatementBalancesByPeriod({
+          accountId: account.id,
+          nativeCurrency: account.currency_native,
+          transactions,
+          selectedPeriod
+        })
+      : null
+
     const cardFutureByCurrency: Record<string, number> = {}
 
     let periodIncome = 0
@@ -192,10 +198,6 @@ export function AccountDetailClient({
 
         if (t.type === 'OUTCOME') {
           periodExpense += Math.abs(Number(t.amount_account) || 0)
-          if (isCreditCard) {
-            cardSpendByCurrency[origCurr] =
-              (cardSpendByCurrency[origCurr] || 0) + origAbs
-          }
         } else if (t.type === 'INCOME') {
           periodIncome += Math.abs(Number(t.amount_account) || 0)
         } else if (t.type === 'ADJUSTMENT' || t.type === 'TRANSFER') {
@@ -218,9 +220,39 @@ export function AccountDetailClient({
       }
     }
 
-    const cardCurrencyEntries = Object.entries(cardSpendByCurrency).map(
-      ([curr, bal]) => [curr, Math.round(bal * 100) / 100] as const
-    )
+    // Construir entradas ordenadas por divisa para las pills de tarjetas de crédito
+    const pillCurrencyOrder = new Set<string>([account.currency_native])
+    if (account.currency_native !== 'USD') pillCurrencyOrder.add('USD')
+    if (cardStatement) {
+      for (const curr of Object.keys(cardStatement.byCurrency)) {
+        pillCurrencyOrder.add(curr)
+      }
+    }
+
+    const cardCurrencyDetails = Array.from(pillCurrencyOrder).map((curr) => {
+      const d = cardStatement?.byCurrency[curr]
+      return (
+        d ?? {
+          currency: curr,
+          spend: 0,
+          credits: 0,
+          payments: 0,
+          carryoverIn: 0,
+          netBalance: 0,
+          amountDue: 0,
+          creditCarryoverOut: 0
+        }
+      )
+    })
+
+    const periodDueByCurrency: Record<string, number> = {}
+    const periodCreditBalanceByCurrency: Record<string, number> = {}
+    const carryoverInEntries: [string, number][] = []
+    for (const d of cardCurrencyDetails) {
+      if (d.amountDue > 0) periodDueByCurrency[d.currency] = d.amountDue
+      if (d.creditCarryoverOut > 0) periodCreditBalanceByCurrency[d.currency] = d.creditCarryoverOut
+      if (d.carryoverIn > 0) carryoverInEntries.push([d.currency, d.carryoverIn])
+    }
 
     const cardFutureEntries = Object.entries(cardFutureByCurrency)
       .map(([curr, amt]) => [curr, Math.round(amt * 100) / 100] as const)
@@ -229,26 +261,41 @@ export function AccountDetailClient({
     // Consolidación en la moneda global de la cuenta / usuario
     let consolidatedDisplay = 0
     if (isCreditCard) {
-      for (const [curr, amt] of cardCurrencyEntries) {
-        consolidatedDisplay += convertCurrency(amt, curr, userDisplayCurrency)
+      for (const d of cardCurrencyDetails) {
+        const val = cardStatement?.hasCreditsOrPayments ? d.netBalance : d.spend
+        consolidatedDisplay += convertCurrency(val, d.currency, userDisplayCurrency)
       }
     } else {
       consolidatedDisplay = convertCurrency(currentBalance, account.currency_native, userDisplayCurrency)
     }
 
+    const carryoverInNative = cardStatement
+      ? Math.round(
+          cardCurrencyDetails.reduce(
+            (acc, d) => acc + convertCurrency(d.carryoverIn, d.currency, account.currency_native),
+            0
+          ) * 100
+        ) / 100
+      : 0
+
     return {
       periodIncome: Math.round(periodIncome * 100) / 100,
       periodExpense: Math.round(periodExpense * 100) / 100,
-      periodNet: Math.round((periodIncome - periodExpense) * 100) / 100,
+      periodNet: Math.round((carryoverInNative + periodIncome - periodExpense) * 100) / 100,
+      carryoverInNative,
+      carryoverInEntries,
       periodPending: Math.round(periodPending * 100) / 100,
       verifiedCount,
       totalPeriodItems,
-      cardCurrencyEntries,
+      cardStatement,
+      cardCurrencyDetails,
+      periodDueByCurrency,
+      periodCreditBalanceByCurrency,
       cardFutureEntries,
       consolidatedDisplay: Math.round(consolidatedDisplay * 100) / 100,
       periodTxList
     }
-  }, [account.currency_native, convertCurrency, currentBalance, isCreditCard, selectedPeriod, transactions, userDisplayCurrency])
+  }, [account.currency_native, account.id, convertCurrency, currentBalance, isCreditCard, selectedPeriod, transactions, userDisplayCurrency])
 
   // Lista de movimientos visible según el modo de filtro
   const visibleTransactions = useMemo(() => {
@@ -414,6 +461,8 @@ export function AccountDetailClient({
                   currentBalance={currentBalance}
                   fundingAccounts={allAccounts}
                   initialPeriod={selectedPeriod}
+                  periodDueByCurrency={periodData.periodDueByCurrency}
+                  periodCreditBalanceByCurrency={periodData.periodCreditBalanceByCurrency}
                 />
               </>
             ) : (
@@ -436,7 +485,9 @@ export function AccountDetailClient({
           <div className="space-y-2">
             <p className="text-xs text-text-muted uppercase tracking-wider font-medium">
               {isCreditCard
-                ? `Consumos del resumen (${formatAccountingPeriodLabel(selectedPeriod)})`
+                ? periodData.cardStatement?.hasCreditsOrPayments
+                  ? `Saldo neto del resumen (${formatAccountingPeriodLabel(selectedPeriod)})`
+                  : `Consumos del resumen (${formatAccountingPeriodLabel(selectedPeriod)})`
                 : selectedPeriod === currentPeriod
                 ? 'Saldo actual'
                 : `Saldo actual (Período: ${formatAccountingPeriodLabel(selectedPeriod)})`}
@@ -444,38 +495,81 @@ export function AccountDetailClient({
 
             {isCreditCard ? (
               <div className="space-y-2">
-                {/* Pills bimonetarias con los consumos del período seleccionado */}
+                {/* Pills bimonetarias: Consumos cuando no hay créditos/pagos, Saldo neto cuando hay reintegros, pagos o arrastre */}
                 <div className="flex flex-wrap items-center gap-2">
-                  {periodData.cardCurrencyEntries.map(([curr, amt]) => {
-                    const hasSpend = amt > 0
+                  {periodData.cardCurrencyDetails.map((d) => {
+                    const showNetMode = Boolean(periodData.cardStatement?.hasCreditsOrPayments)
+                    const isCreditPositive = showNetMode && d.creditCarryoverOut > 0
+                    const isDue = showNetMode ? d.amountDue > 0 : d.spend > 0
+                    const isCoveredZero = showNetMode && d.spend > 0 && d.amountDue === 0 && d.creditCarryoverOut === 0
+                    const displayAmount = showNetMode
+                      ? isCreditPositive
+                        ? d.creditCarryoverOut
+                        : d.amountDue
+                      : d.spend
+
+                    const pillStyle = isCreditPositive
+                      ? 'bg-income/10 border-income/30 text-income'
+                      : isDue
+                      ? 'bg-expense/10 border-expense/30 text-expense'
+                      : isCoveredZero
+                      ? 'bg-income/10 border-income/30 text-income'
+                      : 'bg-surface-2 border-border text-text-primary'
+
                     return (
                       <div
-                        key={curr}
-                        className={`inline-flex items-baseline gap-2 px-3.5 py-2 rounded-control border ${
-                          hasSpend
-                            ? 'bg-expense/10 border-expense/30 text-expense'
-                            : 'bg-surface-2 border-border text-text-primary'
-                        }`}
+                        key={d.currency}
+                        className={`inline-flex items-baseline gap-2 px-3.5 py-2 rounded-control border ${pillStyle}`}
                       >
                         <span className="text-[11px] uppercase font-semibold tracking-wider opacity-80">
-                          {curr}
+                          {d.currency}
                         </span>
                         <span className="font-mono tabular-nums amount text-xl md:text-2xl font-bold">
-                          {formatMoney(amt, curr)}
+                          {isCreditPositive ? '+' : ''}
+                          {formatMoney(displayAmount, d.currency)}
                         </span>
+                        {isCreditPositive && (
+                          <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-income/15 text-income">
+                            A favor
+                          </span>
+                        )}
+                        {isCoveredZero && (
+                          <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-income/15 text-income">
+                            Cubierto
+                          </span>
+                        )}
                       </div>
                     )
                   })}
                 </div>
 
-                {/* Consolidado en moneda de preferencia + compromisos futuros */}
+                {/* Consolidado en moneda de preferencia + arrastre a favor + compromisos futuros */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                   <span>
                     Consolidado ({userDisplayCurrency}):{' '}
                     <span className="font-mono tabular-nums amount font-medium text-text-secondary">
-                      {formatMoney(periodData.consolidatedDisplay, userDisplayCurrency)}
+                      {periodData.cardStatement?.hasCreditsOrPayments && periodData.consolidatedDisplay > 0 ? '+' : ''}
+                      {formatMoney(
+                        periodData.cardStatement?.hasCreditsOrPayments
+                          ? periodData.consolidatedDisplay
+                          : Math.abs(periodData.consolidatedDisplay),
+                        userDisplayCurrency
+                      )}
                     </span>
                   </span>
+                  {periodData.carryoverInEntries.length > 0 && (
+                    <>
+                      <span>·</span>
+                      <span>
+                        Saldo a favor anterior:{' '}
+                        <span className="font-mono tabular-nums amount text-income font-medium">
+                          {periodData.carryoverInEntries
+                            .map(([curr, amt]) => `+${formatMoney(amt, curr)}`)
+                            .join(' + ')}
+                        </span>
+                      </span>
+                    </>
+                  )}
                   {periodData.cardFutureEntries.length > 0 && (
                     <>
                       <span>·</span>
@@ -744,10 +838,24 @@ export function AccountDetailClient({
                           </span>
                         )}
                         {isTransfer && (
-                          <span className={isTransferIn ? 'text-income' : 'text-expense'}>
-                            {isTransferIn ? '+' : '-'}
-                            {formatMoney(Math.abs(t.amount_account), t.currency_account)}
-                          </span>
+                          <div>
+                            <span className={isTransferIn ? 'text-income' : 'text-expense'}>
+                              {isTransferIn ? '+' : '-'}
+                              {formatMoney(
+                                isCreditCard && t.currency_original !== t.currency_account
+                                  ? Math.abs(t.amount_original)
+                                  : Math.abs(t.amount_account),
+                                isCreditCard && t.currency_original !== t.currency_account
+                                  ? t.currency_original
+                                  : t.currency_account
+                              )}
+                            </span>
+                            {isCreditCard && t.currency_original !== t.currency_account && (
+                              <p className="text-[10px] font-normal text-text-muted">
+                                ≈ {formatMoney(Math.abs(t.amount_account), t.currency_account)}
+                              </p>
+                            )}
+                          </div>
                         )}
                       </div>
                       <button
@@ -783,6 +891,14 @@ export function AccountDetailClient({
               Resumen de {formatAccountingPeriodLabel(selectedPeriod)}
             </h3>
             <div className="space-y-2.5 text-xs">
+              {isCreditCard && periodData.carryoverInNative > 0 && (
+                <div className="flex justify-between items-center py-1 border-b border-border/60">
+                  <span className="text-text-muted">Saldo a favor anterior</span>
+                  <span className="font-mono font-medium text-income">
+                    +{formatMoney(periodData.carryoverInNative, account.currency_native)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between items-center py-1 border-b border-border/60">
                 <span className="text-text-muted">Ingresos / Créditos</span>
                 <span className="font-mono font-medium text-income">

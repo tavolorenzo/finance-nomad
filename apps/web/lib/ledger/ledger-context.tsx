@@ -181,7 +181,7 @@ export function LedgerProvider({
         }
 
         // Guardar snapshot actualizado en IndexedDB para la próxima sesión
-        saveCachedSnapshot(fresh).catch(() => {})
+        saveCachedSnapshot(fresh).catch(() => { })
       }
     } catch {
       // Fallback silencioso: si falla la red, la app opera con el estado en caché
@@ -216,7 +216,7 @@ export function LedgerProvider({
       setRecentTransactions((prev) => [...bundle.rows, ...prev])
 
       // 3. Encolar en background para persistencia en Supabase
-      syncEngine.enqueue(bundle).catch(() => {})
+      syncEngine.enqueue(bundle).catch(() => { })
 
       return bundle
     },
@@ -233,7 +233,7 @@ export function LedgerProvider({
       setRecentTransactions((prev) => [...bundle.rows, ...prev])
 
       // Encolar en background
-      syncEngine.enqueue(bundle).catch(() => {})
+      syncEngine.enqueue(bundle).catch(() => { })
 
       return bundle
     },
@@ -258,7 +258,7 @@ export function LedgerProvider({
       })
 
       // 3. Encolar en background para persistencia en Supabase
-      syncEngine.enqueue(bundle).catch(() => {})
+      syncEngine.enqueue(bundle).catch(() => { })
 
       return bundle
     },
@@ -373,7 +373,7 @@ export function LedgerProvider({
             await deleteOutboxJob(job.id)
           }
         }
-      } catch {}
+      } catch { }
 
       // 4. Ejecutar la acción en el servidor
       const { deleteTransaction: deleteAction } = await import(
@@ -382,7 +382,7 @@ export function LedgerProvider({
       await deleteAction(transactionId)
 
       // 5. Reconciliar snapshot fresco en background
-      loadBootstrap().catch(() => {})
+      loadBootstrap().catch(() => { })
     },
     [recentTransactions, loadBootstrap]
   )
@@ -404,7 +404,7 @@ export function LedgerProvider({
       )
       await confirmAction(transactionId)
 
-      loadBootstrap().catch(() => {})
+      loadBootstrap().catch(() => { })
     },
     [recentTransactions, loadBootstrap]
   )
@@ -515,7 +515,7 @@ export function LedgerProvider({
             })
           }
         }
-      } catch {}
+      } catch { }
 
       // Persistir en servidor
       try {
@@ -530,7 +530,7 @@ export function LedgerProvider({
         }
       }
 
-      loadBootstrap().catch(() => {})
+      loadBootstrap().catch(() => { })
     },
     [recentTransactions, loadBootstrap]
   )

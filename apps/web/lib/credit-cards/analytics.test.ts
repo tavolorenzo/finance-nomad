@@ -197,6 +197,167 @@ describe('computeCardPeriodSummary', () => {
     expect(summary.periodBalanceByCurrency.UYU).toBe(0)
     expect(summary.isStatementPaid).toBe(true)
   })
+
+  it('arrastra automáticamente el saldo a favor de un reintegro a los períodos siguientes en la misma moneda', () => {
+    const txs: MasterTransaction[] = [
+      // Noviembre: consumo de 14.159,32 y reintegro de 32.200 => saldo a favor +18.040,68
+      makeTx({
+        id: 'tx-nov-spend',
+        type: 'OUTCOME',
+        amount_original: 14159.32,
+        amount_account: 14159.32,
+        currency_original: 'UYU',
+        currency_account: 'UYU',
+        date: '2026-11-10',
+        accounting_period: '2026-11'
+      }),
+      makeTx({
+        id: 'tx-nov-refund',
+        type: 'INCOME',
+        amount_original: 32200,
+        amount_account: 32200,
+        currency_original: 'UYU',
+        currency_account: 'UYU',
+        date: '2026-11-06',
+        accounting_period: '2026-11',
+        notes: 'Ajuste de compra Estafa'
+      }),
+      // Diciembre: consumo de 10.000 UYU + 100 USD
+      // En UYU debe quedar +8.040,68 a favor; en USD debe quedar 100 a pagar (no se mezclan monedas)
+      makeTx({
+        id: 'tx-dec-uyu',
+        type: 'OUTCOME',
+        amount_original: 10000,
+        amount_account: 10000,
+        currency_original: 'UYU',
+        currency_account: 'UYU',
+        date: '2026-12-05',
+        accounting_period: '2026-12'
+      }),
+      makeTx({
+        id: 'tx-dec-usd',
+        type: 'OUTCOME',
+        amount_original: 100,
+        amount_account: 4000,
+        currency_original: 'USD',
+        currency_account: 'UYU',
+        date: '2026-12-08',
+        accounting_period: '2026-12'
+      }),
+      // Enero: consumo de 12.000 UYU => absorbe 8.040,68 y quedan 3.959,32 a pagar
+      makeTx({
+        id: 'tx-jan-uyu',
+        type: 'OUTCOME',
+        amount_original: 12000,
+        amount_account: 12000,
+        currency_original: 'UYU',
+        currency_account: 'UYU',
+        date: '2027-01-05',
+        accounting_period: '2027-01'
+      })
+    ]
+
+    const nov = computeCardPeriodSummary({
+      account: mockCard,
+      transactions: txs,
+      period: '2026-11',
+      todayStr: '2026-11-27',
+      displayCurrency: 'UYU',
+      peopleById: mockPeople,
+      convert: mockConvert
+    })
+    expect(nov.statement.hasCreditsOrPayments).toBe(true)
+    expect(nov.statement.hasCreditBalance).toBe(true)
+    expect(nov.isStatementCoveredByCredits).toBe(true)
+    expect(nov.periodBalanceByCurrency.UYU).toBe(18040.68)
+    expect(nov.periodDueByCurrency.UYU).toBeUndefined()
+    expect(nov.periodCreditBalanceByCurrency.UYU).toBe(18040.68)
+
+    const dec = computeCardPeriodSummary({
+      account: mockCard,
+      transactions: txs,
+      period: '2026-12',
+      todayStr: '2026-12-15',
+      displayCurrency: 'UYU',
+      peopleById: mockPeople,
+      convert: mockConvert
+    })
+    expect(dec.carryoverInByCurrency.UYU).toBe(18040.68)
+    expect(dec.periodBalanceByCurrency.UYU).toBe(8040.68)
+    expect(dec.periodCreditBalanceByCurrency.UYU).toBe(8040.68)
+    expect(dec.periodDueByCurrency.UYU).toBeUndefined()
+    expect(dec.periodDueByCurrency.USD).toBe(100)
+    expect(dec.isStatementCoveredByCredits).toBe(false)
+
+    const jan = computeCardPeriodSummary({
+      account: mockCard,
+      transactions: txs,
+      period: '2027-01',
+      todayStr: '2027-01-10',
+      displayCurrency: 'UYU',
+      peopleById: mockPeople,
+      convert: mockConvert
+    })
+    expect(jan.carryoverInByCurrency.UYU).toBe(8040.68)
+    expect(jan.periodDueByCurrency.UYU).toBe(3959.32)
+    expect(jan.periodCreditBalanceByCurrency.UYU).toBeUndefined()
+  })
+
+  it('marca el resumen bimonetario como pagado cuando se cancelan UYU y USD por separado', () => {
+    const txs: MasterTransaction[] = [
+      makeTx({
+        id: 'tx-uyu',
+        type: 'OUTCOME',
+        amount_original: 5000,
+        amount_account: 5000,
+        currency_original: 'UYU',
+        currency_account: 'UYU',
+        accounting_period: '2026-11'
+      }),
+      makeTx({
+        id: 'tx-usd',
+        type: 'OUTCOME',
+        amount_original: 120,
+        amount_account: 4800,
+        currency_original: 'USD',
+        currency_account: 'UYU',
+        accounting_period: '2026-11'
+      }),
+      makeTx({
+        id: 'pay-uyu',
+        type: 'TRANSFER',
+        amount_original: 5000,
+        amount_account: 5000,
+        currency_original: 'UYU',
+        currency_account: 'UYU',
+        accounting_period: '2026-11'
+      }),
+      makeTx({
+        id: 'pay-usd',
+        type: 'TRANSFER',
+        amount_original: 120,
+        amount_account: 4860, // incluso con leve diferencia de TC en UYU
+        currency_original: 'USD',
+        currency_account: 'UYU',
+        accounting_period: '2026-11'
+      })
+    ]
+
+    const summary = computeCardPeriodSummary({
+      account: mockCard,
+      transactions: txs,
+      period: '2026-11',
+      todayStr: '2026-11-27',
+      displayCurrency: 'UYU',
+      peopleById: mockPeople,
+      convert: mockConvert
+    })
+
+    expect(summary.periodDueByCurrency.UYU).toBeUndefined()
+    expect(summary.periodDueByCurrency.USD).toBeUndefined()
+    expect(summary.periodPaymentsByCurrency).toEqual({ UYU: 5000, USD: 120 })
+    expect(summary.isStatementPaid).toBe(true)
+  })
 })
 
 describe('computeInstallmentsRunoff & extractActiveInstallmentPlans', () => {

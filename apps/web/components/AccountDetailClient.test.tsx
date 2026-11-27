@@ -317,4 +317,52 @@ describe('AccountDetailClient', () => {
     expect(screen.getByText('Movimiento Número 25')).toBeInTheDocument()
     expect(screen.queryByText('Movimiento Número 1')).not.toBeInTheDocument()
   })
+
+  it('muestra Saldo neto del resumen con insignia A favor cuando un reintegro supera los consumos y arrastra al mes siguiente', () => {
+    const txsWithRefund: TransactionWithRelations[] = [
+      {
+        ...mockTransactions[0],
+        id: 'tx-nov-spend',
+        amount_original: 14159.32,
+        amount_account: 14159.32,
+        accounting_period: '2026-11'
+      },
+      {
+        ...mockTransactions[0],
+        id: 'tx-nov-refund',
+        type: 'INCOME',
+        amount_original: 32200,
+        amount_account: 32200,
+        accounting_period: '2026-11',
+        notes: 'Ajuste de compra Estafa'
+      },
+      {
+        ...mockTransactions[0],
+        id: 'tx-dec-spend',
+        date: '2026-12-05',
+        amount_original: 10000,
+        amount_account: 10000,
+        accounting_period: '2026-12',
+        notes: 'Cuota diciembre'
+      }
+    ]
+
+    render(
+      <AccountDetailClient
+        account={mockCreditCard}
+        allAccounts={[mockCreditCard]}
+        initialTransactions={txsWithRefund}
+        initialPeriod="2026-11"
+        todayStr="2026-11-27"
+      />
+    )
+
+    expect(screen.getByText(/Saldo neto del resumen \(Noviembre 2026\)/i)).toBeInTheDocument()
+    expect(screen.getByText('A favor')).toBeInTheDocument()
+
+    // Al avanzar a Diciembre 2026, debe arrastrar el saldo a favor anterior
+    fireEvent.click(screen.getByLabelText(/período siguiente/i))
+    expect(screen.getByText(/Saldo neto del resumen \(Diciembre 2026\)/i)).toBeInTheDocument()
+    expect(screen.getAllByText(/Saldo a favor anterior/i).length).toBeGreaterThanOrEqual(1)
+  })
 })

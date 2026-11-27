@@ -12,6 +12,23 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-11-27
+### Agregado
+- **Pago Directo en Dólares y Arrastre Automático de Saldo a Favor en Tarjetas de Crédito (`analytics.ts`, `RegisterCardPaymentModal.tsx`, `AccountDetailClient.tsx`, `CreditCardsDashboard.tsx`, PRD §4.2 y §4.14)**:
+  - **Pago Bimonetario sin Conversión Forzada (`RegisterCardPaymentModal.tsx`)**:
+    - Selector explícito de **Moneda del pago** (`UYU` / `USD` u otra moneda operada en el período) exhibiendo el saldo pendiente o a favor de cada divisa.
+    - Al elegir pagar en `USD` (u otra moneda) desde una cuenta en la misma divisa, el sistema preselecciona automáticamente una cuenta compatible y debita **1:1 sin aplicar conversión FX**, registrando el contravalor referencial en la moneda nativa de la tarjeta para preservar la consistencia del límite disponible.
+    - Cuando la cuenta origen difiere en divisa respecto de la moneda del pago, incorpora cotización editable (`rateOverridden`) para reflejar el tipo de cambio exacto del banco.
+  - **Motor de Arrastre Automático de Saldo a Favor por Moneda (`lib/credit-cards/analytics.ts`)**:
+    - Nuevo helper `computeCardStatementBalancesByPeriod` que computa el saldo neto por período y por moneda (`spend`, `credits`, `payments`, `carryoverIn`, `amountDue`, `creditCarryoverOut`).
+    - Cuando un reintegro (`INCOME`) o pago excede los consumos de un período, el **saldo a favor remanente se arrastra automáticamente al mes contable siguiente dentro de la misma divisa** hasta agotarse, sin crear asientos duplicados en el ledger.
+  - **Cabecera Adaptativa en Detalle y Centro de Tarjetas (`AccountDetailClient.tsx`, `CreditCardsDashboard.tsx`)**:
+    - Mantiene la vista de **Consumos del resumen** cuando no hay créditos ni pagos, y conmuta automáticamente a **Saldo neto del resumen** con pills verdes **`A favor`** / **`Cubierto`** cuando existen reintegros, pagos o saldo a favor arrastrado del período anterior.
+    - En el panel lateral de resumen y en las tarjetas de `/cards`, muestra la línea **"Saldo a favor anterior"** cuando aplica arrastre y la insignia **"Cubierto por saldo a favor"** cuando los reintegros saldan el resumen.
+    - En el feed de movimientos de tarjetas, los pagos registrados en dólares sobre tarjetas en moneda local se muestran en su divisa original (`+US$ ...`) con su equivalente referencial debajo.
+  - **Centro de Ayuda y Pruebas (`help-data.ts`, `analytics.test.ts`, `RegisterCardPaymentModal.test.tsx`, `AccountDetailClient.test.tsx`, `CreditCardsDashboard.test.tsx`)**:
+    - Documentación actualizada en la Wiki de tarjetas y 2 nuevas preguntas frecuentes (`faq-card-pay-usd` y `faq-card-credit-carryover`) más cobertura completa de tests unitarios.
+
 ## [2.26.0] - 2026-11-13
 ### Agregado
 - **Edición de Movimientos y Asignación Rápida de Categoría (`EditTransactionModal.tsx`, `TransactionsList.tsx`, `AccountDetailClient.tsx`, `RecentTransactionsWidget.tsx`, `ledger-context.tsx`, `balance.ts`, PRD §4.3)**:
