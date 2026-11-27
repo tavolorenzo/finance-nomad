@@ -1,30 +1,25 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import Link from 'next/link'
 import {
   Plus,
   Sparkles,
   Search,
-  Tag,
-  ShoppingCart,
-  Home,
-  Plane,
-  Utensils,
-  Ticket,
-  HeartPulse,
-  Laptop,
-  Receipt,
-  Car,
-  Coffee,
-  Dumbbell,
-  Book,
   Edit2,
   PowerOff,
   Power,
-  Layers
+  Layers,
+  ChevronRight,
+  HelpCircle
 } from 'lucide-react'
 import { CategoryModal } from './CategoryModal'
 import { toggleCategoryActive, seedDefaultCategories } from '@/app/(protected)/categories/actions'
+import {
+  getCategoryIcon,
+  getCategoryColorClasses,
+  UNCATEGORIZED_CATEGORY_ID
+} from '@/lib/categories/appearance'
 import type { Category } from '@/lib/types'
 
 interface CategoryWithStats extends Category {
@@ -33,25 +28,10 @@ interface CategoryWithStats extends Category {
 
 interface CategoryListProps {
   categories: CategoryWithStats[]
+  uncategorizedCount?: number
 }
 
-const ICON_MAP: Record<string, any> = {
-  tag: Tag,
-  'shopping-cart': ShoppingCart,
-  home: Home,
-  plane: Plane,
-  utensils: Utensils,
-  coffee: Coffee,
-  ticket: Ticket,
-  'heart-pulse': HeartPulse,
-  laptop: Laptop,
-  receipt: Receipt,
-  car: Car,
-  dumbbell: Dumbbell,
-  book: Book
-}
-
-export function CategoryList({ categories }: CategoryListProps) {
+export function CategoryList({ categories, uncategorizedCount = 0 }: CategoryListProps) {
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('active')
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
@@ -101,19 +81,12 @@ export function CategoryList({ categories }: CategoryListProps) {
     return true
   })
 
-  const getColorClasses = (color?: string | null) => {
-    switch (color) {
-      case 'income':
-        return 'bg-income/15 text-income border-income/30'
-      case 'expense':
-        return 'bg-expense/15 text-expense border-expense/30'
-      case 'pending':
-        return 'bg-pending/15 text-pending border-pending/30'
-      case 'accent':
-      default:
-        return 'bg-accent/15 text-accent border-accent/30'
-    }
-  }
+  const showUncategorizedCard =
+    uncategorizedCount > 0 &&
+    filter !== 'inactive' &&
+    (!search.trim() || 'sin categoría'.includes(search.toLowerCase().trim()) || 'sin categoria'.includes(search.toLowerCase().trim()))
+
+  const hasAnyVisibleCard = filteredCategories.length > 0 || showUncategorizedCard
 
   return (
     <div className="space-y-4">
@@ -200,28 +173,69 @@ export function CategoryList({ categories }: CategoryListProps) {
       </div>
 
       {/* Grid de Categorías */}
-      {filteredCategories.length > 0 ? (
+      {hasAnyVisibleCard ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {showUncategorizedCard && (
+            <Link
+              href={`/categories/${UNCATEGORIZED_CATEGORY_ID}`}
+              className="group flex items-center justify-between p-3.5 rounded-card border border-pending/35 bg-surface-1 hover:border-pending transition"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="p-2 rounded-control border bg-pending/15 text-pending border-pending/30 shrink-0">
+                  <HelpCircle size={18} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-text-primary group-hover:text-pending transition truncate">
+                    Sin categoría
+                  </p>
+                  <p className="text-[11px] text-text-muted flex items-center gap-1.5 mt-0.5">
+                    <span>
+                      {uncategorizedCount}{' '}
+                      {uncategorizedCount === 1 ? 'movimiento' : 'movimientos'}
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-pending/15 text-pending font-medium">
+                      Por clasificar
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <ChevronRight
+                size={16}
+                className="text-text-muted group-hover:text-pending shrink-0 ml-2 transition"
+              />
+            </Link>
+          )}
+
           {filteredCategories.map((cat) => {
-            const IconComp = ICON_MAP[cat.icon ?? 'tag'] || Tag
+            const IconComp = getCategoryIcon(cat.icon)
             const isActive = cat.is_active !== false
-            const colorClass = getColorClasses(cat.color)
+            const colorClass = getCategoryColorClasses(cat.color)
+            const count = cat.transaction_count ?? 0
 
             return (
               <div
                 key={cat.id}
-                className={`flex items-center justify-between p-3.5 rounded-card border bg-surface-1 transition ${
-                  isActive ? 'border-border hover:border-text-muted' : 'border-border/60 opacity-60 bg-surface-2/30'
+                className={`group flex items-center justify-between p-3.5 rounded-card border bg-surface-1 transition ${
+                  isActive
+                    ? 'border-border hover:border-accent/60'
+                    : 'border-border/60 opacity-60 bg-surface-2/30 hover:border-text-muted'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <Link
+                  href={`/categories/${cat.id}`}
+                  className="flex items-center gap-3 min-w-0 flex-1"
+                >
                   <span className={`p-2 rounded-control border ${colorClass} shrink-0`}>
                     <IconComp size={18} />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-text-primary truncate">{cat.name}</p>
+                    <p className="text-sm font-semibold text-text-primary group-hover:text-accent transition truncate">
+                      {cat.name}
+                    </p>
                     <p className="text-[11px] text-text-muted flex items-center gap-1.5 mt-0.5">
-                      <span>{cat.transaction_count ?? 0} movimientos</span>
+                      <span>
+                        {count} {count === 1 ? 'movimiento' : 'movimientos'}
+                      </span>
                       {!isActive && (
                         <span className="text-[10px] px-1.5 py-0.2 rounded bg-surface-2 text-text-muted">
                           Inactiva
@@ -229,7 +243,7 @@ export function CategoryList({ categories }: CategoryListProps) {
                       )}
                     </p>
                   </div>
-                </div>
+                </Link>
 
                 <div className="flex items-center gap-1 shrink-0 ml-2">
                   <button

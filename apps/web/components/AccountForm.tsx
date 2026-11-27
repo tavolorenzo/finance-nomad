@@ -9,13 +9,16 @@ import { useOptionalLedger } from '@/lib/ledger/ledger-context'
 import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import type { Account, AccountType, Institution } from '@/lib/types'
 
-const TYPES: { value: AccountType; label: string }[] = [
+const NON_CARD_TYPES: { value: AccountType; label: string }[] = [
   { value: 'checking', label: 'Cuenta corriente' },
   { value: 'savings', label: 'Caja de ahorro' },
   { value: 'investing', label: 'Inversión' },
-  { value: 'credit_card', label: 'Tarjeta de crédito' },
   { value: 'cash', label: 'Efectivo' }
 ]
+const CREDIT_CARD_TYPE: { value: AccountType; label: string } = {
+  value: 'credit_card',
+  label: 'Tarjeta de crédito'
+}
 const BASE_CURRENCIES = ['AUD', 'EUR', 'USD', 'UYU', 'NZD', 'ARS']
 
 export function AccountForm({
@@ -41,6 +44,10 @@ export function AccountForm({
       ...BASE_CURRENCIES
     ])
   ).filter(Boolean) as string[]
+
+  const isEditingCreditCard = account?.type === 'credit_card'
+  const availableTypes = isEditingCreditCard ? [CREDIT_CARD_TYPE] : NON_CARD_TYPES
+  const redirectTarget = isEditingCreditCard ? '/cards' : '/accounts'
 
   const [institutionId, setInstitutionId] = useState(
     account?.institution_id
@@ -108,7 +115,7 @@ export function AccountForm({
       if (isModal) {
         close()
       } else {
-        router.push('/accounts')
+        router.push(redirectTarget)
       }
       router.refresh()
     } catch (err) {
@@ -136,7 +143,7 @@ export function AccountForm({
       if (isModal) {
         close()
       } else {
-        router.push('/accounts')
+        router.push(redirectTarget)
       }
       router.refresh()
     } catch (err) {
@@ -184,7 +191,7 @@ export function AccountForm({
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Ej. Cuenta Corriente, Visa Gold, Efectivo..."
+          placeholder={isEditingCreditCard ? 'Ej. Visa Gold, Mastercard Black...' : 'Ej. Cuenta Corriente, Caja de Ahorro, Efectivo...'}
           className="w-full"
           required
           autoFocus
@@ -199,9 +206,10 @@ export function AccountForm({
           id="account-type"
           value={type}
           onChange={(e) => setType(e.target.value as AccountType)}
-          className="w-full"
+          disabled={isEditingCreditCard}
+          className="w-full disabled:opacity-60"
         >
-          {TYPES.map((t) => (
+          {availableTypes.map((t) => (
             <option key={t.value} value={t.value}>{t.label}</option>
           ))}
         </select>

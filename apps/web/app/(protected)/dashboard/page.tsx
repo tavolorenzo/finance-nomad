@@ -3,6 +3,7 @@ import { rethrowIfRedirect } from '@/lib/next/rethrow-redirect'
 import { createClient } from '@/lib/supabase/server'
 import { getAuthenticatedUser } from '@/lib/supabase/auth-helper'
 import { getAccountBalances, convertToDisplayCurrency } from '@/lib/networth'
+import { getEstimateScheduleForPeriod } from '@/lib/budget/calculations'
 import { DashboardClient } from '@/components/DashboardClient'
 import type { Account, MasterTransaction, UserSettings, LoanWithInstallments, Person, Category, PortfolioTransaction } from '@/lib/types'
 import type { AccountBalance } from '@/lib/ledger/types'
@@ -158,22 +159,31 @@ export default async function DashboardPage() {
         ? await convertToDisplayCurrency(txBalances, displayCurrency, today, customRates)
         : 0
 
-    // Normalizar estimated_amount de cada estimado a displayCurrency para que el Dashboard sume divisas homogéneas
+    // Normalizar estimated_amount de cada estimado a displayCurrency según sus ocurrencias del mes actual
+    const currentPeriod = today.slice(0, 7)
     estimates = await Promise.all(
       estimates.map(async (est: any) => {
+        const schedule = getEstimateScheduleForPeriod(est, currentPeriod)
+        const monthlyAmount = schedule.isInPeriod
+          ? Math.round(Number(est.estimated_amount) * schedule.count * 100) / 100
+          : 0
         const estCurrency = est.currency || displayCurrency
-        if (estCurrency.toUpperCase() === displayCurrency.toUpperCase()) {
-          return est
+        if (monthlyAmount <= 0 || estCurrency.toUpperCase() === displayCurrency.toUpperCase()) {
+          return {
+            ...est,
+            estimated_amount: monthlyAmount,
+            currency: displayCurrency
+          }
         }
         const convertedEst = await convertToDisplayCurrency(
-          [{ accountId: est.id, currency: estCurrency, balance: Number(est.estimated_amount) }],
+          [{ accountId: est.id, currency: estCurrency, balance: monthlyAmount }],
           displayCurrency,
           today,
           customRates
         )
         return {
           ...est,
-          estimated_amount: convertedEst > 0 ? convertedEst : Number(est.estimated_amount),
+          estimated_amount: convertedEst > 0 ? convertedEst : monthlyAmount,
           currency: displayCurrency
         }
       })

@@ -12,6 +12,44 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.30.0] - 2026-11-27
+### Agregado
+- **Detalle de Movimientos por Categoría, Filtro por Período Contable y Categoría Virtual "Sin categoría" (`/categories`, `/categories/[id]`, `/categories/uncategorized`, `CategoryDetailClient.tsx`, `CategoryList.tsx`, `/api/transactions`, PRD §4.5)**:
+  - **Navegación desde Categorías (`CategoryList.tsx`, `/categories/page.tsx`)**:
+    - Cada tarjeta del catálogo enlaza a `/categories/[id]` para consultar los movimientos de esa categoría, manteniendo independientes las acciones de editar y activar/desactivar.
+    - Nueva tarjeta virtual **"Sin categoría"** (`/categories/uncategorized`) que aparece automáticamente solo cuando existen gastos o ingresos (`OUTCOME`/`INCOME`) sin categoría asignada.
+  - **Vista de Detalle de Categoría (`CategoryDetailClient.tsx`, `/categories/[id]/page.tsx`)**:
+    - Listado con la misma estética y acciones de `/transactions` y `/accounts/[id]`: editar movimiento (`EditTransactionModal`), eliminar (`DeleteTransactionButton` con callback `onDeleted`), confirmar pendientes (`ConfirmTransactionButton`) y chip rápido `+ Asignar categoría` en la vista `Sin categoría`.
+    - **Selector de Período Contable**: mismo diseño y experiencia de `/people/[id]` con excepción de estado inicial en **"Todos los movimientos"** y botón **"Borrar filtro"** para restablecerlo.
+    - **Paginación y Carga Incremental**: paginación local de a 20 movimientos con `PaginationControl` y botón **"Cargar movimientos anteriores"** contra `GET /api/transactions` con soporte para `categoryId` (incluyendo `uncategorized`), `period` (`YYYY-MM`) y `offset`.
+    - Compatibilidad offline/PWA mediante hidratación desde `LedgerContext` (`useOptionalLedger`).
+  - **Centro de Ayuda y Pruebas (`help-data.ts`, `CategoryList.test.tsx`, `CategoryDetailClient.test.tsx`)**:
+    - Actualización de la Wiki y FAQ de Categorías y cobertura de pruebas unitarias para navegación, categoría virtual, paginación, filtro por período con reset, carga incremental, edición y eliminación.
+
+## [2.29.0] - 2026-11-27
+### Modificado
+- **Separación de Gestión entre Cuentas (`/accounts`) y Tarjetas de Crédito (`/cards`, `/cards/new`, `AccountsClient.tsx`, `AccountForm.tsx`, `CreditCardForm.tsx`, PRD §4.2)**:
+  - **Nodo Cuentas (`/accounts`, `AccountsClient.tsx`)**:
+    - Las tarjetas de crédito (`type === 'credit_card'`) dejan de listarse dentro de las tarjetas de instituciones en `/accounts`. Si una institución posee únicamente tarjetas de crédito, exhibe el aviso `"Sin cuentas todavía, es posible tengas otros productos."`.
+    - El acceso rápido en la esquina superior derecha se renombra a **"Ir a tarjetas de crédito"** (`/cards`) y permanece siempre visible junto a **"+ Nueva institución"**.
+  - **Alta de Cuentas (`/accounts/new`, `AccountForm.tsx`)**:
+    - El flujo de creación desde **+ Nueva institución** y **+ Cuenta** permite elegir únicamente tipos distintos a tarjeta de crédito (`checking`, `savings`, `investing`, `cash`).
+    - Se conserva compatibilidad en modo edición (`/accounts/[id]/edit`) para tarjetas existentes redirigiendo a `/cards`.
+  - **Nodo Tarjetas de Crédito (`/cards`, `/cards/new`, `@modal/(.)cards/new`, `CreditCardForm.tsx`)**:
+    - Se unifica la cabecera de `/cards` con los dos botones en la esquina superior derecha respetando el diseño de `/accounts`: **"Ir a cuentas"** (`/accounts`) y **"+ Nueva tarjeta de crédito"** (`/cards/new`).
+    - Nuevo formulario dedicado `CreditCardForm` (página y modal interceptado) que crea exclusivamente cuentas `type === 'credit_card'` y permite seleccionar una institución vigente o crear una nueva institución emisora en el mismo paso, con validación online-first (`useOnlineStatus`) y botón `"Crear y agregar otra tarjeta"`.
+  - **Revalidación, Dashboard, Centro de Ayuda y Pruebas (`accounts/actions.ts`, `CreditCardsSummaryList.tsx`, `help-data.ts`, `CreditCardForm.test.tsx`, `AccountsClient.test.tsx`, `AccountForm.test.tsx`)**:
+    - Se agrega `revalidatePath('/cards')` en las mutaciones de cuentas, se actualizan los accesos de creación de tarjeta en `/cards` y `/dashboard` hacia `/cards/new`, y se actualiza la Wiki/FAQ y cobertura de pruebas unitarias.
+
+## [2.28.0] - 2026-11-27
+### Agregado
+- **Fecha de Vencimiento y Recurrencia en Presupuesto (`/budget`, `BudgetEstimateModal.tsx`, `BudgetClient.tsx`, `calculations.ts`, `actions.ts`, PRD §4.6)**:
+  - **Migración SQL `0017_budget_due_date_recurrence.sql`**: Incorporación de las columnas `due_date` (`date`) y `recurrence` (`WEEKLY`, `BIWEEKLY`, `MONTHLY`, `ANNUAL`) en `budget_estimates` con backfill automático desde `due_day` para registros preexistentes.
+  - **Selector de Fecha de Vencimiento / Cobro y Recurrencia (`BudgetEstimateModal.tsx`)**: Se reemplaza el campo numérico de día (1–31) por un selector de fecha real (`YYYY-MM-DD`) y el selector de recurrencia (**Semanal**, **Quincenal**, **Mensual**, **Anual**), adaptando la etiqueta del monto estimado a la frecuencia elegida.
+  - **Motor de Ocurrencias por Período (`lib/budget/calculations.ts`)**: Nuevo helper `getEstimateScheduleForPeriod` que proyecta automáticamente las ocurrencias de cada gasto fijo o ingreso dentro del mes contable seleccionado (`WEEKLY` cada 7 días, `BIWEEKLY` cada 14 días, `MONTHLY` ajustando fin de mes, `ANNUAL` solo en el mes correspondiente).
+  - **Tarjetas y Badges Actualizados (`BudgetClient.tsx`, `/dashboard`)**: Insignia de recurrencia, fecha real de próximo vencimiento (`DD/MM`), desglose de múltiples ocurrencias en el mes (ej. `4 vencimientos este mes`) y visualización diferenciada sin sumar al total mensual para estimaciones anuales o futuras fuera del período. Sincronización del cálculo en `/dashboard` e hidratación offline vía `LedgerContext`.
+  - **Centro de Ayuda y Pruebas (`help-data.ts`, `calculations.test.ts`, `actions.test.ts`, `BudgetEstimateModal.test.tsx`)**: Actualización de la Wiki, FAQ y Receta Rápida de Presupuesto, más cobertura de pruebas unitarias para las 4 recurrencias y validaciones.
+
 ## [2.27.0] - 2026-11-27
 ### Agregado
 - **Pago Directo en Dólares y Arrastre Automático de Saldo a Favor en Tarjetas de Crédito (`analytics.ts`, `RegisterCardPaymentModal.tsx`, `AccountDetailClient.tsx`, `CreditCardsDashboard.tsx`, PRD §4.2 y §4.14)**:

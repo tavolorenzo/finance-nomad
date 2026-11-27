@@ -122,19 +122,19 @@ describe('AccountForm', () => {
     })
   })
 
-  it('muestra campo de límite de crédito cuando el tipo es credit_card y oculta saldo inicial', () => {
+  it('no ofrece credit_card como tipo al crear una cuenta nueva y muestra saldo inicial', () => {
     render(<AccountForm institutions={mockInstitutions} />)
+
+    const typeSelect = screen.getByLabelText(/tipo de cuenta/i)
+    const optionValues = Array.from(typeSelect.querySelectorAll('option')).map((o) =>
+      o.getAttribute('value')
+    )
+    expect(optionValues).toEqual(['checking', 'savings', 'investing', 'cash'])
+    expect(optionValues).not.toContain('credit_card')
 
     expect(screen.getByLabelText(/saldo inicial/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/límite de crédito/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/día de cierre/i)).not.toBeInTheDocument()
-
-    const typeSelect = screen.getByLabelText(/tipo de cuenta/i)
-    fireEvent.change(typeSelect, { target: { value: 'credit_card' } })
-
-    expect(screen.queryByLabelText(/saldo inicial/i)).not.toBeInTheDocument()
-    expect(screen.getByLabelText(/límite de crédito/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/día de cierre/i)).toBeInTheDocument()
   })
 
   it('permite enviar saldo inicial opcional al crear una cuenta', async () => {
@@ -191,17 +191,25 @@ describe('AccountForm', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  it('envía closingDay cuando se configura día de cierre en una tarjeta de crédito', async () => {
-    vi.mocked(accountActions.createAccount).mockResolvedValueOnce({ id: 'acc-card' } as any)
+  it('permite editar día de cierre y límite en una tarjeta de crédito existente y redirige a /cards', async () => {
+    vi.mocked(accountActions.updateAccount).mockResolvedValueOnce(undefined as any)
 
-    render(<AccountForm institutions={mockInstitutions} />)
+    const mockCard: Account = {
+      id: 'acc-card',
+      institution_id: 'inst-1',
+      name: 'Visa Itaú',
+      type: 'credit_card',
+      currency_native: 'EUR',
+      credit_limit: 100000,
+      closing_day: 20,
+      is_active: true
+    }
 
-    fireEvent.change(screen.getByLabelText(/nombre de la cuenta/i), {
-      target: { value: 'Visa Itaú' }
-    })
-    fireEvent.change(screen.getByLabelText(/tipo de cuenta/i), {
-      target: { value: 'credit_card' }
-    })
+    render(<AccountForm institutions={mockInstitutions} account={mockCard} />)
+
+    expect(screen.getByLabelText(/tipo de cuenta/i)).toBeDisabled()
+    expect(screen.queryByLabelText(/saldo inicial/i)).not.toBeInTheDocument()
+
     fireEvent.change(screen.getByLabelText(/límite de crédito/i), {
       target: { value: '120000' }
     })
@@ -209,21 +217,21 @@ describe('AccountForm', () => {
       target: { value: '24' }
     })
 
-    fireEvent.click(screen.getByRole('button', { name: /crear cuenta/i }))
+    fireEvent.click(screen.getByRole('button', { name: /guardar cambios/i }))
 
     await waitFor(() => {
-      expect(accountActions.createAccount).toHaveBeenCalledWith({
+      expect(accountActions.updateAccount).toHaveBeenCalledWith('acc-card', {
         name: 'Visa Itaú',
         type: 'credit_card',
         currencyNative: 'EUR',
         creditLimit: 120000,
-        closingDay: 24,
-        institutionId: 'inst-1'
+        closingDay: 24
       })
+      expect(mockPush).toHaveBeenCalledWith('/cards')
     })
   })
 
-  it('renderiza en modo edición y permite guardar cambios', async () => {
+  it('renderiza en modo edición de tarjeta de crédito y permite guardar cambios redirigiendo a /cards', async () => {
     vi.mocked(accountActions.updateAccount).mockResolvedValueOnce(undefined as any)
 
     const mockAccount: Account = {
@@ -253,7 +261,7 @@ describe('AccountForm', () => {
         currencyNative: 'USD',
         creditLimit: 5000
       })
-      expect(mockPush).toHaveBeenCalledWith('/accounts')
+      expect(mockPush).toHaveBeenCalledWith('/cards')
     })
   })
 

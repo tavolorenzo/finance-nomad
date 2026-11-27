@@ -3,7 +3,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { getRate, calculateAccountAmount } from '@/lib/fx'
-import type { BudgetEstimateType } from '@/lib/types'
+import { BUDGET_RECURRENCE_VALUES, parseLocalDate } from '@/lib/budget/calculations'
+import type { BudgetEstimateType, BudgetRecurrence } from '@/lib/types'
 
 export interface UpsertBudgetEstimateInput {
   name: string
@@ -11,6 +12,8 @@ export interface UpsertBudgetEstimateInput {
   estimatedAmount: number
   currency: string
   categoryId: string
+  dueDate?: string | null
+  recurrence?: BudgetRecurrence
   dueDay?: number | null
   preferredAccountId?: string | null
   isActive?: boolean
@@ -35,8 +38,24 @@ function validateEstimateInput(input: UpsertBudgetEstimateInput) {
   if (!input.categoryId?.trim()) {
     throw new Error('Seleccioná una categoría para vincular el progreso del mes.')
   }
+
+  const recurrence: BudgetRecurrence = input.recurrence ?? 'MONTHLY'
+  if (!BUDGET_RECURRENCE_VALUES.includes(recurrence)) {
+    throw new Error('Seleccioná una recurrencia válida (Semanal, Quincenal, Mensual o Anual).')
+  }
+
+  let dueDate: string | null = null
   let dueDay: number | null = null
-  if (input.dueDay !== undefined && input.dueDay !== null && String(input.dueDay) !== '') {
+
+  if (input.dueDate !== undefined && input.dueDate !== null && String(input.dueDate).trim() !== '') {
+    const trimmed = String(input.dueDate).trim()
+    const parsedDate = parseLocalDate(trimmed)
+    if (!parsedDate) {
+      throw new Error('Ingresá una fecha de vencimiento válida (AAAA-MM-DD).')
+    }
+    dueDate = trimmed
+    dueDay = parsedDate.getDate()
+  } else if (input.dueDay !== undefined && input.dueDay !== null && String(input.dueDay) !== '') {
     const parsed = Number(input.dueDay)
     if (!Number.isInteger(parsed) || parsed < 1 || parsed > 31) {
       throw new Error('El día de vencimiento debe estar entre 1 y 31.')
@@ -50,7 +69,9 @@ function validateEstimateInput(input: UpsertBudgetEstimateInput) {
     estimated_amount: Math.round(amount * 100) / 100,
     currency,
     category_id: input.categoryId.trim(),
+    due_date: dueDate,
     due_day: dueDay,
+    recurrence,
     preferred_account_id: input.preferredAccountId?.trim() || null
   }
 }

@@ -8,13 +8,36 @@ import {
   createBudgetEstimate,
   updateBudgetEstimate
 } from '@/app/(protected)/budget/actions'
+import {
+  BUDGET_RECURRENCE_VALUES,
+  RECURRENCE_LABELS,
+  RECURRENCE_UNIT_LABELS,
+  formatLocalDateISO,
+  normalizeRecurrence,
+  parseLocalDate
+} from '@/lib/budget/calculations'
 import { CategoryModal } from '@/components/CategoryModal'
 import type {
   Account,
   BudgetEstimate,
   BudgetEstimateType,
+  BudgetRecurrence,
   Category
 } from '@/lib/types'
+
+function resolveInitialDueDate(estimate?: BudgetEstimate | null): string {
+  if (estimate?.due_date && parseLocalDate(estimate.due_date)) {
+    return estimate.due_date
+  }
+  const now = new Date()
+  if (estimate?.due_day && estimate.due_day >= 1 && estimate.due_day <= 31) {
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+    return formatLocalDateISO(
+      new Date(now.getFullYear(), now.getMonth(), Math.min(estimate.due_day, daysInMonth))
+    )
+  }
+  return formatLocalDateISO(now)
+}
 
 interface BudgetEstimateModalProps {
   isOpen: boolean
@@ -58,8 +81,9 @@ export function BudgetEstimateModal({
   const [categoryId, setCategoryId] = useState(
     estimateToEdit?.category_id ?? initialCategories[0]?.id ?? ''
   )
-  const [dueDay, setDueDay] = useState(
-    estimateToEdit?.due_day ? String(estimateToEdit.due_day) : '10'
+  const [dueDate, setDueDate] = useState(() => resolveInitialDueDate(estimateToEdit))
+  const [recurrence, setRecurrence] = useState<BudgetRecurrence>(() =>
+    normalizeRecurrence(estimateToEdit?.recurrence)
   )
   const [preferredAccountId, setPreferredAccountId] = useState(
     estimateToEdit?.preferred_account_id ?? ''
@@ -84,7 +108,8 @@ export function BudgetEstimateModal({
     setCategoryId(
       estimateToEdit?.category_id ?? initialCategories[0]?.id ?? ''
     )
-    setDueDay(estimateToEdit?.due_day ? String(estimateToEdit.due_day) : '10')
+    setDueDate(resolveInitialDueDate(estimateToEdit))
+    setRecurrence(normalizeRecurrence(estimateToEdit?.recurrence))
     setPreferredAccountId(estimateToEdit?.preferred_account_id ?? '')
     setIsActive(estimateToEdit?.is_active ?? true)
     setError(null)
@@ -115,12 +140,9 @@ export function BudgetEstimateModal({
       setError('Seleccioná una categoría para medir el avance del mes.')
       return
     }
-    const parsedDueDay = dueDay.trim() ? Number(dueDay) : null
-    if (
-      parsedDueDay !== null &&
-      (!Number.isInteger(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31)
-    ) {
-      setError('El día del mes debe ser un número entre 1 y 31.')
+    const trimmedDueDate = dueDate.trim()
+    if (trimmedDueDate && !parseLocalDate(trimmedDueDate)) {
+      setError('Ingresá una fecha de vencimiento válida.')
       return
     }
 
@@ -134,7 +156,8 @@ export function BudgetEstimateModal({
         estimatedAmount: parsedAmount,
         currency,
         categoryId,
-        dueDay: parsedDueDay,
+        dueDate: trimmedDueDate || null,
+        recurrence,
         preferredAccountId: preferredAccountId || null,
         isActive
       }
@@ -170,11 +193,11 @@ export function BudgetEstimateModal({
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
             <div>
               <h2 className="font-display text-base font-semibold text-text-primary">
-                {isEditing ? 'Editar estimación de presupuesto' : 'Nueva estimación mensual'}
+                {isEditing ? 'Editar estimación de presupuesto' : 'Nueva estimación de presupuesto'}
               </h2>
               <p className="text-xs text-text-muted mt-0.5">
                 {isEditing
-                  ? 'Actualizá el importe, vencimiento o cuenta preferida'
+                  ? 'Actualizá el importe, fecha de vencimiento, recurrencia o cuenta preferida'
                   : 'Definí tus gastos fijos recurrentes o ingresos proyectados'}
               </p>
             </div>
@@ -256,7 +279,7 @@ export function BudgetEstimateModal({
                   htmlFor="budget-estimate-amount"
                   className="block text-xs font-medium text-text-secondary mb-1"
                 >
-                  Monto mensual estimado
+                  Monto estimado ({RECURRENCE_UNIT_LABELS[recurrence]})
                 </label>
                 <input
                   id="budget-estimate-amount"
@@ -291,71 +314,90 @@ export function BudgetEstimateModal({
               </div>
             </div>
 
-            {/* Categoría y Día de Vencimiento */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="budget-estimate-category"
-                    className="block text-xs font-medium text-text-secondary"
-                  >
-                    Categoría vinculada
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setCategoryModalOpen(true)}
-                    className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline"
-                  >
-                    <Plus size={12} />
-                    <span>Crear categoría</span>
-                  </button>
-                </div>
-                <select
-                  id="budget-estimate-category"
-                  value={categoryId}
-                  onChange={(e) => {
-                    if (e.target.value === '__new__') {
-                      setCategoryModalOpen(true)
-                      return
-                    }
-                    setCategoryId(e.target.value)
-                  }}
-                  className="w-full bg-surface-0 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+            {/* Categoría */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label
+                  htmlFor="budget-estimate-category"
+                  className="block text-xs font-medium text-text-secondary"
                 >
-                  <option value="" disabled>
-                    Seleccioná una categoría...
-                  </option>
-                  {localCategories
-                    .filter((c) => c.is_active !== false || c.id === categoryId)
-                    .map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  <option value="__new__">+ Crear categoría...</option>
-                </select>
-                <p className="text-[11px] text-text-muted mt-1">
-                  Los movimientos reales de esta categoría sumarán al progreso del mes.
-                </p>
+                  Categoría vinculada
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setCategoryModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline"
+                >
+                  <Plus size={12} />
+                  <span>Crear categoría</span>
+                </button>
+              </div>
+              <select
+                id="budget-estimate-category"
+                value={categoryId}
+                onChange={(e) => {
+                  if (e.target.value === '__new__') {
+                    setCategoryModalOpen(true)
+                    return
+                  }
+                  setCategoryId(e.target.value)
+                }}
+                className="w-full bg-surface-0 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+              >
+                <option value="" disabled>
+                  Seleccioná una categoría...
+                </option>
+                {localCategories
+                  .filter((c) => c.is_active !== false || c.id === categoryId)
+                  .map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                <option value="__new__">+ Crear categoría...</option>
+              </select>
+              <p className="text-[11px] text-text-muted mt-1">
+                Los movimientos reales de esta categoría sumarán al progreso del mes.
+              </p>
+            </div>
+
+            {/* Fecha de vencimiento y Recurrencia */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="budget-estimate-duedate"
+                  className="block text-xs font-medium text-text-secondary mb-1"
+                >
+                  {type === 'EXPENSE_ESTIMATE' ? 'Fecha de vencimiento' : 'Fecha de cobro'}
+                </label>
+                <input
+                  id="budget-estimate-duedate"
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="w-full bg-surface-0 border border-border rounded-control px-3 py-2 text-sm font-mono tabular-nums text-text-primary focus:outline-none focus:border-accent"
+                />
               </div>
 
               <div>
                 <label
-                  htmlFor="budget-estimate-dueday"
+                  htmlFor="budget-estimate-recurrence"
                   className="block text-xs font-medium text-text-secondary mb-1"
                 >
-                  {type === 'EXPENSE_ESTIMATE' ? 'Día de vencimiento' : 'Día de cobro'}
+                  Recurrencia
                 </label>
-                <input
-                  id="budget-estimate-dueday"
-                  type="number"
-                  min={1}
-                  max={31}
-                  placeholder="1 - 31"
-                  value={dueDay}
-                  onChange={(e) => setDueDay(e.target.value)}
-                  className="w-full bg-surface-0 border border-border rounded-control px-3 py-2 text-sm font-mono tabular-nums text-text-primary focus:outline-none focus:border-accent"
-                />
+                <select
+                  id="budget-estimate-recurrence"
+                  value={recurrence}
+                  onChange={(e) => setRecurrence(e.target.value as BudgetRecurrence)}
+                  className="w-full bg-surface-0 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                >
+                  {BUDGET_RECURRENCE_VALUES.map((rec) => (
+                    <option key={rec} value={rec}>
+                      {RECURRENCE_LABELS[rec]}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

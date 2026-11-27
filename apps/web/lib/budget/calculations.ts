@@ -1,14 +1,56 @@
 import type {
   ActiveCurrency,
   BudgetEstimate,
+  BudgetRecurrence,
   LoanWithInstallments,
   MasterTransaction,
   Person
 } from '@/lib/types'
 
-export type DueStatus = 'covered' | 'overdue' | 'due_today' | 'upcoming' | 'no_due_day'
+export const BUDGET_RECURRENCE_VALUES: BudgetRecurrence[] = [
+  'WEEKLY',
+  'BIWEEKLY',
+  'MONTHLY',
+  'ANNUAL'
+]
+
+export const RECURRENCE_LABELS: Record<BudgetRecurrence, string> = {
+  WEEKLY: 'Semanal',
+  BIWEEKLY: 'Quincenal',
+  MONTHLY: 'Mensual',
+  ANNUAL: 'Anual'
+}
+
+export const RECURRENCE_UNIT_LABELS: Record<BudgetRecurrence, string> = {
+  WEEKLY: 'por semana',
+  BIWEEKLY: 'por quincena',
+  MONTHLY: 'por mes',
+  ANNUAL: 'por año'
+}
+
+export type DueStatus =
+  | 'covered'
+  | 'overdue'
+  | 'due_today'
+  | 'upcoming'
+  | 'no_due_date'
+  | 'not_in_period'
+
+export interface EstimatePeriodSchedule {
+  recurrence: BudgetRecurrence
+  occurrences: string[]
+  count: number
+  isInPeriod: boolean
+  nextUpcomingDate: string | null
+}
 
 export interface EnrichedBudgetEstimate extends BudgetEstimate {
+  recurrence: BudgetRecurrence
+  occurrencesInPeriod: string[]
+  occurrenceCount: number
+  monthlyEstimatedAmount: number
+  isInPeriod: boolean
+  nextDueDate: string | null
   realAmountInEstimateCurrency: number
   realAmountInDisplayCurrency: number
   estimatedAmountInDisplayCurrency: number
@@ -47,6 +89,212 @@ export interface BudgetMonthSummary {
   expenseEstimates: EnrichedBudgetEstimate[]
   incomeEstimates: EnrichedBudgetEstimate[]
   commitments: MonthlyCommitmentItem[]
+}
+
+/**
+ * Parsea de forma segura un string ISO YYYY-MM-DD a una fecha local sin desfasaje de zona horaria.
+ */
+export function parseLocalDate(isoDate: string | null | undefined): Date | null {
+  if (!isoDate || typeof isoDate !== 'string') return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim())
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const d = new Date(year, month - 1, day)
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) {
+    return null
+  }
+  return d
+}
+
+/**
+ * Formatea una fecha local como YYYY-MM-DD.
+ */
+export function formatLocalDateISO(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate()
+  ).padStart(2, '0')}`
+}
+
+/**
+ * Formatea una fecha YYYY-MM-DD como DD/MM o DD/MM/YYYY para mostrar en la UI.
+ */
+export function formatShortDate(
+  isoDate: string | null | undefined,
+  includeYear = false
+): string {
+  const d = parseLocalDate(isoDate)
+  if (!d) return ''
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  return includeYear ? `${dd}/${mm}/${d.getFullYear()}` : `${dd}/${mm}`
+}
+
+function diffCalendarDays(targetIso: string, baseIso: string): number {
+  const t = parseLocalDate(targetIso)
+  const b = parseLocalDate(baseIso)
+  if (!t || !b) return 0
+  const utcT = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
+  return Math.round((utcT - utcB) / 86400000)
+}
+
+export function normalizeRecurrence(value: unknown): BudgetRecurrence {
+  if (
+    value === 'WEEKLY' ||
+    value === 'BIWEEKLY' ||
+    value === 'MONTHLY' ||
+    value === 'ANNUAL'
+  ) {
+    return value
+  }
+  return 'MONTHLY'
+}
+
+/**
+ * Calcula las ocurrencias de una estimación dentro de un mes contable (YYYY-MM)
+ * a partir de su `due_date` (con fallback a `due_day` legacy) y su `recurrence`.
+ */
+export function getEstimateScheduleForPeriod(
+  est: Pick<BudgetEstimate, 'due_date' | 'due_day' | 'recurrence'>,
+  period: string
+): EstimatePeriodSchedule {
+  const recurrence = normalizeRecurrence(est.recurrence)
+  const [year, month] = period.split('-').map(Number)
+  if (!year || !month || month < 1 || month > 12) {
+    return {
+      recurrence,
+      occurrences: [],
+      count: 0,
+      isInPeriod: false,
+      nextUpcomingDate: est.due_date ?? null
+    }
+  }
+
+  const daysInMonth = new Date(year, month, 0).getDate()
+  const anchor = parseLocalDate(est.due_date)
+
+  // Compatibilidad retroactiva: registros sin due_date
+  if (!anchor) {
+    if (est.due_day && est.due_day >= 1 && est.due_day <= 31) {
+      const clampedDay = Math.min(est.due_day, daysInMonth)
+      const occ = formatLocalDateISO(new Date(year, month - 1, clampedDay))
+      return {
+        recurrence,
+        occurrences: [occ],
+        count: 1,
+        isInPeriod: true,
+        nextUpcomingDate: occ
+      }
+    }
+    return {
+      recurrence,
+      occurrences: [],
+      count: 1,
+      isInPeriod: true,
+      nextUpcomingDate: null
+    }
+  }
+
+  const ay = anchor.getFullYear()
+  const am = anchor.getMonth() + 1
+  const ad = anchor.getDate()
+  const anchorIso = formatLocalDateISO(anchor)
+  const periodStartIso = `${year}-${String(month).padStart(2, '0')}-01`
+  const periodEndIso = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
+
+  if (recurrence === 'MONTHLY') {
+    if (ay > year || (ay === year && am > month)) {
+      return {
+        recurrence,
+        occurrences: [],
+        count: 0,
+        isInPeriod: false,
+        nextUpcomingDate: anchorIso
+      }
+    }
+    const clampedDay = Math.min(ad, daysInMonth)
+    const occ = formatLocalDateISO(new Date(year, month - 1, clampedDay))
+    return {
+      recurrence,
+      occurrences: [occ],
+      count: 1,
+      isInPeriod: true,
+      nextUpcomingDate: occ
+    }
+  }
+
+  if (recurrence === 'ANNUAL') {
+    if (ay > year || (ay === year && am > month)) {
+      return {
+        recurrence,
+        occurrences: [],
+        count: 0,
+        isInPeriod: false,
+        nextUpcomingDate: anchorIso
+      }
+    }
+    if (am !== month) {
+      const nextYear = am > month ? year : year + 1
+      const daysInTargetMonth = new Date(nextYear, am, 0).getDate()
+      const nextDate = formatLocalDateISO(
+        new Date(nextYear, am - 1, Math.min(ad, daysInTargetMonth))
+      )
+      return {
+        recurrence,
+        occurrences: [],
+        count: 0,
+        isInPeriod: false,
+        nextUpcomingDate: nextDate
+      }
+    }
+    const clampedDay = Math.min(ad, daysInMonth)
+    const occ = formatLocalDateISO(new Date(year, month - 1, clampedDay))
+    return {
+      recurrence,
+      occurrences: [occ],
+      count: 1,
+      isInPeriod: true,
+      nextUpcomingDate: occ
+    }
+  }
+
+  // WEEKLY (cada 7 días) o BIWEEKLY (cada 14 días)
+  const stepDays = recurrence === 'WEEKLY' ? 7 : 14
+  if (anchorIso > periodEndIso) {
+    return {
+      recurrence,
+      occurrences: [],
+      count: 0,
+      isInPeriod: false,
+      nextUpcomingDate: anchorIso
+    }
+  }
+
+  const diffFromAnchorToStart = diffCalendarDays(periodStartIso, anchorIso)
+  const initialSteps =
+    diffFromAnchorToStart > 0 ? Math.ceil(diffFromAnchorToStart / stepDays) : 0
+  let offsetDays = initialSteps * stepDays
+
+  const occurrences: string[] = []
+  while (true) {
+    const candidate = new Date(ay, am - 1, ad + offsetDays)
+    const candidateIso = formatLocalDateISO(candidate)
+    if (candidateIso > periodEndIso) break
+    if (candidateIso >= periodStartIso) {
+      occurrences.push(candidateIso)
+    }
+    offsetDays += stepDays
+  }
+
+  return {
+    recurrence,
+    occurrences,
+    count: occurrences.length,
+    isInPeriod: occurrences.length > 0,
+    nextUpcomingDate: occurrences[0] ?? anchorIso
+  }
 }
 
 /**
@@ -146,34 +394,69 @@ export function matchesBudgetPeriod(
 }
 
 /**
- * Calcula el estado de vencimiento de una estimación en relación con la fecha de referencia y el período.
+ * Calcula el estado de vencimiento de una estimación en relación con sus ocurrencias del período
+ * y la fecha de referencia.
  */
 export function evaluateDueStatus(
-  dueDay: number | null | undefined,
+  occurrencesInPeriod: string[],
   isCovered: boolean,
   period: string,
-  referenceDate = new Date()
-): { dueStatus: DueStatus; daysUntilDue: number | null } {
+  isInPeriod = true,
+  referenceDate = new Date(),
+  fallbackNextDate: string | null = null
+): { dueStatus: DueStatus; daysUntilDue: number | null; nextDueDate: string | null } {
+  if (!isInPeriod) {
+    return { dueStatus: 'not_in_period', daysUntilDue: null, nextDueDate: fallbackNextDate }
+  }
   if (isCovered) {
-    return { dueStatus: 'covered', daysUntilDue: null }
+    return {
+      dueStatus: 'covered',
+      daysUntilDue: null,
+      nextDueDate: occurrencesInPeriod[0] ?? null
+    }
   }
-  if (!dueDay || dueDay < 1 || dueDay > 31) {
-    return { dueStatus: 'no_due_day', daysUntilDue: null }
+  if (occurrencesInPeriod.length === 0) {
+    return { dueStatus: 'no_due_date', daysUntilDue: null, nextDueDate: null }
   }
 
-  const currentPeriod = `${referenceDate.getFullYear()}-${String(referenceDate.getMonth() + 1).padStart(2, '0')}`
+  const todayIso = formatLocalDateISO(referenceDate)
+  const currentPeriod = todayIso.slice(0, 7)
+
   if (period < currentPeriod) {
-    return { dueStatus: 'overdue', daysUntilDue: -1 }
-  }
-  if (period > currentPeriod) {
-    return { dueStatus: 'upcoming', daysUntilDue: null }
+    const lastOcc = occurrencesInPeriod[occurrencesInPeriod.length - 1]
+    return {
+      dueStatus: 'overdue',
+      daysUntilDue: diffCalendarDays(lastOcc, todayIso),
+      nextDueDate: lastOcc
+    }
   }
 
-  const todayDay = referenceDate.getDate()
-  const diff = dueDay - todayDay
-  if (diff === 0) return { dueStatus: 'due_today', daysUntilDue: 0 }
-  if (diff < 0) return { dueStatus: 'overdue', daysUntilDue: diff }
-  return { dueStatus: 'upcoming', daysUntilDue: diff }
+  if (period > currentPeriod) {
+    const firstOcc = occurrencesInPeriod[0]
+    return {
+      dueStatus: 'upcoming',
+      daysUntilDue: diffCalendarDays(firstOcc, todayIso),
+      nextDueDate: firstOcc
+    }
+  }
+
+  // Mismo mes que hoy: buscar la primera ocurrencia >= hoy
+  const upcomingOcc = occurrencesInPeriod.find((occ) => occ >= todayIso)
+  if (upcomingOcc) {
+    const diff = diffCalendarDays(upcomingOcc, todayIso)
+    if (diff === 0) {
+      return { dueStatus: 'due_today', daysUntilDue: 0, nextDueDate: upcomingOcc }
+    }
+    return { dueStatus: 'upcoming', daysUntilDue: diff, nextDueDate: upcomingOcc }
+  }
+
+  // Todas las ocurrencias del mes ya pasaron y aún no está cubierto
+  const lastOcc = occurrencesInPeriod[occurrencesInPeriod.length - 1]
+  return {
+    dueStatus: 'overdue',
+    daysUntilDue: diffCalendarDays(lastOcc, todayIso),
+    nextDueDate: lastOcc
+  }
 }
 
 /**
@@ -217,14 +500,13 @@ export function computeBudgetMonthSummary({
 
   const enrichEstimate = (est: BudgetEstimate): EnrichedBudgetEstimate => {
     const isExpense = est.type === 'EXPENSE_ESTIMATE'
+    const schedule = getEstimateScheduleForPeriod(est, period)
     const matchingTxs = periodTransactions.filter(
       (tx) => tx.category_id && tx.category_id === est.category_id
     )
 
     let realInEstCurrency = 0
     for (const tx of matchingTxs) {
-      // En un estimado de gasto: OUTCOME suma progreso, INCOME en esa categoría (refund) resta
-      // En un estimado de ingreso: INCOME suma progreso, OUTCOME resta
       const sign = isExpense
         ? tx.type === 'OUTCOME'
           ? 1
@@ -250,35 +532,56 @@ export function computeBudgetMonthSummary({
     }
 
     realInEstCurrency = Math.max(0, Math.round(realInEstCurrency * 100) / 100)
-    const estimatedAmount = Number(est.estimated_amount) || 0
-    const coveragePct =
-      estimatedAmount > 0 ? Math.min(100, Math.round((realInEstCurrency / estimatedAmount) * 100)) : 0
-    const isCovered = estimatedAmount > 0 && realInEstCurrency >= estimatedAmount
+    const unitAmount = Number(est.estimated_amount) || 0
+    const monthlyEstimatedAmount = schedule.isInPeriod
+      ? Math.round(unitAmount * schedule.count * 100) / 100
+      : 0
 
-    const { dueStatus, daysUntilDue } = evaluateDueStatus(
-      est.due_day,
+    const coveragePct =
+      schedule.isInPeriod && monthlyEstimatedAmount > 0
+        ? Math.min(100, Math.round((realInEstCurrency / monthlyEstimatedAmount) * 100))
+        : 0
+    const isCovered =
+      schedule.isInPeriod &&
+      monthlyEstimatedAmount > 0 &&
+      realInEstCurrency >= monthlyEstimatedAmount
+
+    const { dueStatus, daysUntilDue, nextDueDate } = evaluateDueStatus(
+      schedule.occurrences,
       isCovered,
       period,
-      referenceDate
+      schedule.isInPeriod,
+      referenceDate,
+      schedule.nextUpcomingDate
     )
 
-    const estimatedAmountInDisplayCurrency = convertAmountSync(
-      estimatedAmount,
-      est.currency,
-      displayCurrency,
-      ratesMap,
-      displayCurrency
-    )
-    const realAmountInDisplayCurrency = convertAmountSync(
-      realInEstCurrency,
-      est.currency,
-      displayCurrency,
-      ratesMap,
-      displayCurrency
-    )
+    const estimatedAmountInDisplayCurrency = schedule.isInPeriod
+      ? convertAmountSync(
+          monthlyEstimatedAmount,
+          est.currency,
+          displayCurrency,
+          ratesMap,
+          displayCurrency
+        )
+      : 0
+    const realAmountInDisplayCurrency = schedule.isInPeriod
+      ? convertAmountSync(
+          realInEstCurrency,
+          est.currency,
+          displayCurrency,
+          ratesMap,
+          displayCurrency
+        )
+      : 0
 
     return {
       ...est,
+      recurrence: schedule.recurrence,
+      occurrencesInPeriod: schedule.occurrences,
+      occurrenceCount: schedule.count,
+      monthlyEstimatedAmount,
+      isInPeriod: schedule.isInPeriod,
+      nextDueDate,
       realAmountInEstimateCurrency: realInEstCurrency,
       realAmountInDisplayCurrency,
       estimatedAmountInDisplayCurrency,
@@ -289,15 +592,23 @@ export function computeBudgetMonthSummary({
     }
   }
 
+  const sortEstimates = (a: EnrichedBudgetEstimate, b: EnrichedBudgetEstimate) => {
+    if (a.isInPeriod !== b.isInPeriod) return a.isInPeriod ? -1 : 1
+    const dateA = a.nextDueDate ?? '9999-12-31'
+    const dateB = b.nextDueDate ?? '9999-12-31'
+    if (dateA !== dateB) return dateA.localeCompare(dateB)
+    return a.name.localeCompare(b.name)
+  }
+
   const expenseEstimates = activeEstimates
     .filter((e) => e.type === 'EXPENSE_ESTIMATE')
     .map(enrichEstimate)
-    .sort((a, b) => (a.due_day ?? 99) - (b.due_day ?? 99))
+    .sort(sortEstimates)
 
   const incomeEstimates = activeEstimates
     .filter((e) => e.type === 'INCOME_ESTIMATE')
     .map(enrichEstimate)
-    .sort((a, b) => (a.due_day ?? 99) - (b.due_day ?? 99))
+    .sort(sortEstimates)
 
   // Compromisos automáticos del mes:
   // 1) Cuotas de tarjeta vigentes en el período (installment_total > 1)

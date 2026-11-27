@@ -5,7 +5,13 @@ import { Trash2, Loader2 } from 'lucide-react'
 import { useOptionalLedger } from '@/lib/ledger/ledger-context'
 import { deleteTransaction as deleteTransactionServer } from '@/app/(protected)/transactions/new/actions'
 
-export function DeleteTransactionButton({ transactionId }: { transactionId: string }) {
+export function DeleteTransactionButton({
+  transactionId,
+  onDeleted
+}: {
+  transactionId: string
+  onDeleted?: (transactionId: string) => void
+}) {
   const [loading, setLoading] = useState(false)
   const ledger = useOptionalLedger()
 
@@ -20,6 +26,7 @@ export function DeleteTransactionButton({ transactionId }: { transactionId: stri
       } else {
         await deleteTransactionServer(transactionId)
       }
+      onDeleted?.(transactionId)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error al eliminar el movimiento'
       alert(msg)

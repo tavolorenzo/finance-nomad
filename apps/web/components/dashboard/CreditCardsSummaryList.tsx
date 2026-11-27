@@ -46,7 +46,7 @@ export function CreditCardsSummaryList({
       {cards.length === 0 ? (
         <div className="p-6 text-center text-xs text-text-muted bg-surface-2/40 rounded-card border border-border-subtle">
           No tenés tarjetas de crédito configuradas.{' '}
-          <Link href="/accounts/new" className="text-accent font-medium hover:underline">
+          <Link href="/cards/new" className="text-accent font-medium hover:underline">
             Agregar una tarjeta
           </Link>
         </div>

@@ -83,6 +83,7 @@ export async function updateCategory(formData: FormData) {
   }
 
   revalidatePath('/categories')
+  revalidatePath(`/categories/${id}`)
   revalidatePath('/transactions/new')
   revalidatePath('/budget')
   revalidatePath('/analytics')
@@ -105,6 +106,7 @@ export async function toggleCategoryActive(id: string, is_active: boolean) {
   }
 
   revalidatePath('/categories')
+  revalidatePath(`/categories/${id}`)
   revalidatePath('/transactions/new')
   revalidatePath('/budget')
   revalidatePath('/analytics')

@@ -38,6 +38,7 @@ export default async function BudgetPage() {
       supabase
         .from('budget_estimates')
         .select('*, categories(id, name, icon, color)')
+        .order('due_date', { ascending: true, nullsFirst: false })
         .order('due_day', { ascending: true }),
       supabase
         .from('master_transactions')

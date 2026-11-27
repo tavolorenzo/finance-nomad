@@ -79,4 +79,20 @@ describe('CategoryList', () => {
 
     expect(screen.getByTestId('category-modal')).toBeInTheDocument()
   })
+
+  it('enlaza cada categoría a su vista de detalle de movimientos', () => {
+    render(<CategoryList categories={mockCategories} />)
+    const link = screen.getByRole('link', { name: /Supermercado/i })
+    expect(link).toHaveAttribute('href', '/categories/cat-1')
+  })
+
+  it('muestra la tarjeta virtual "Sin categoría" solo cuando existen movimientos sin categoría', () => {
+    const { rerender } = render(<CategoryList categories={mockCategories} uncategorizedCount={0} />)
+    expect(screen.queryByText('Sin categoría')).not.toBeInTheDocument()
+
+    rerender(<CategoryList categories={mockCategories} uncategorizedCount={3} />)
+    const uncatLink = screen.getByRole('link', { name: /Sin categoría/i })
+    expect(uncatLink).toHaveAttribute('href', '/categories/uncategorized')
+    expect(screen.getByText('3 movimientos')).toBeInTheDocument()
+  })
 })

@@ -92,6 +92,7 @@ export async function createAccount(input: AccountInput) {
   }
 
   revalidatePath('/accounts')
+  revalidatePath('/cards')
   revalidatePath('/dashboard')
   revalidatePath('/transactions')
   return { id: createdAccount.id }
@@ -123,6 +124,7 @@ export async function updateAccount(id: string, input: Omit<AccountInput, 'insti
   if (error) throw new Error('No se pudo guardar. Intentá de nuevo.')
 
   revalidatePath('/accounts')
+  revalidatePath('/cards')
 }
 
 // Baja lógica: nunca DELETE (un DELETE en accounts rompería o dejaría
@@ -153,6 +155,7 @@ export async function setAccountActive(id: string, isActive: boolean) {
   if (error) throw new Error('No se pudo desactivar. Intentá de nuevo.')
 
   revalidatePath('/accounts')
+  revalidatePath('/cards')
   revalidatePath('/dashboard')
 }
 

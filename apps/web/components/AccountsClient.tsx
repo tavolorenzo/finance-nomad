@@ -48,9 +48,6 @@ export function AccountsClient({
 
   const activeInstitutions = effectiveInstitutions.filter((i) => i.is_active)
   const inactiveInstitutions = effectiveInstitutions.filter((i) => !i.is_active)
-  const hasCreditCards = effectiveInstitutions.some((inst) =>
-    inst.accounts.some((acc) => acc.type === 'credit_card')
-  )
 
   return (
     <main className="max-w-4xl mx-auto p-4 md:p-6 space-y-6">
@@ -60,14 +57,12 @@ export function AccountsClient({
           <p className="text-xs text-text-muted mt-0.5">Administrá tus bancos, billeteras y cuentas asociadas</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          {hasCreditCards && (
-            <Link
-              href="/cards"
-              className="inline-flex items-center justify-center gap-1.5 bg-surface-2 border border-border text-text-primary text-xs font-medium px-3.5 py-2 rounded-control hover:bg-surface-1 transition"
-            >
-              <CreditCard size={15} className="text-accent" /> Analizar tarjetas de crédito
-            </Link>
-          )}
+          <Link
+            href="/cards"
+            className="inline-flex items-center justify-center gap-1.5 bg-surface-2 border border-border text-text-primary text-xs font-medium px-3.5 py-2 rounded-control hover:bg-surface-1 transition"
+          >
+            <CreditCard size={15} className="text-accent" /> Ir a tarjetas de crédito
+          </Link>
           <Link
             href="/institutions/new"
             className="inline-flex items-center justify-center gap-1.5 bg-accent text-[color:var(--on-accent)] text-xs font-medium px-3.5 py-2 rounded-control hover:opacity-90 transition"
@@ -112,8 +107,10 @@ function InstitutionCard({
   inst: InstitutionWithAccounts
   balanceByAccount: Map<string, number>
 }) {
-  const activeAccounts = inst.accounts.filter((a) => a.is_active)
-  const inactiveAccounts = inst.accounts.filter((a) => !a.is_active)
+  const nonCardAccounts = inst.accounts.filter((a) => a.type !== 'credit_card')
+  const hasCreditCards = inst.accounts.some((a) => a.type === 'credit_card')
+  const activeAccounts = nonCardAccounts.filter((a) => a.is_active)
+  const inactiveAccounts = nonCardAccounts.filter((a) => !a.is_active)
 
   return (
     <div className="bg-surface-1 border border-border rounded-card overflow-hidden flex flex-col justify-between">
@@ -162,8 +159,12 @@ function InstitutionCard({
               </Link>
             )
           })}
-          {inst.accounts.length === 0 && (
-            <p className="text-xs text-text-muted p-2">Sin cuentas todavía.</p>
+          {nonCardAccounts.length === 0 && (
+            <p className="text-xs text-text-muted p-2">
+              {hasCreditCards
+                ? 'Sin cuentas todavía, es posible tengas otros productos.'
+                : 'Sin cuentas todavía.'}
+            </p>
           )}
         </div>
       </div>

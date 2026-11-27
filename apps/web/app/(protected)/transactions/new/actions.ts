@@ -38,6 +38,7 @@ export async function deleteTransaction(transactionId: string) {
   revalidatePath('/dashboard')
   revalidatePath('/accounts')
   revalidatePath('/transactions')
+  revalidatePath('/categories')
   if (tx.account_id) {
     revalidatePath(`/accounts/${tx.account_id}`)
   }
@@ -73,6 +74,7 @@ export async function confirmTransaction(transactionId: string) {
   revalidatePath('/dashboard')
   revalidatePath('/accounts')
   revalidatePath('/transactions')
+  revalidatePath('/categories')
   if (tx.account_id) {
     revalidatePath(`/accounts/${tx.account_id}`)
   }
@@ -175,6 +177,7 @@ export async function updateTransaction(input: UpdateTransactionInput) {
   revalidatePath('/dashboard')
   revalidatePath('/accounts')
   revalidatePath('/transactions')
+  revalidatePath('/categories')
   revalidatePath('/budget')
   revalidatePath('/analytics')
   revalidatePath('/people')

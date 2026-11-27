@@ -357,7 +357,7 @@ export function CreditCardsDashboard({
           </p>
         </div>
         <Link
-          href="/accounts/new"
+          href="/cards/new"
           className="inline-flex items-center gap-1.5 bg-accent text-[color:var(--on-accent)] text-xs font-medium px-4 py-2 rounded-control hover:opacity-90 transition"
         >
           <Plus size={15} />
@@ -586,13 +586,6 @@ export function CreditCardsDashboard({
               Estado individual en {formatAccountingPeriodLabel(selectedPeriod)}, límite disponible y acciones rápidas
             </p>
           </div>
-          <Link
-            href="/accounts/new"
-            className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-          >
-            <Plus size={14} />
-            <span>Nueva tarjeta de crédito</span>
-          </Link>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

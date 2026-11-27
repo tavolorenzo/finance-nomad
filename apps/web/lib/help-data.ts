@@ -135,8 +135,8 @@ export const WIKI_ARTICLES: WikiArticle[] = [
     summary: 'Centro de control unificado (/cards), sistema de cuotas automáticas (1 de N), curva de liberación de cuotas y liquidación de resúmenes.',
     sections: [
       {
-        title: 'Centro de Control y Análisis de Tarjetas de Crédito (/cards)',
-        content: 'Cuando tenés al menos una tarjeta de crédito configurada, se habilita en el menú principal la vista "Tarjetas de crédito" (/cards). Allí podés analizar en un solo lugar el total de tus resúmenes del período contable elegido, cuánto corresponde a tus gastos propios ("Personal") frente a consumos de terceros (extensiones), la utilización global de tu límite de crédito y una matriz visual que simula cada plástico detectando automáticamente el sello de la red (VISA, AMEX, Mastercard o Maestro) a partir del nombre de la cuenta.',
+        title: 'Centro de Control y Alta de Tarjetas de Crédito (/cards)',
+        content: 'En la vista "Tarjetas de crédito" (/cards) gestionás todos tus plásticos de forma separada a tus cuentas bancarias. Desde la esquina superior derecha podés volver rápido a Cuentas o tocar "+ Nueva tarjeta de crédito" (/cards/new) para crear una tarjeta eligiendo una institución emisora vigente o creando una nueva en el mismo paso. Además, podés analizar el total de tus resúmenes del período contable elegido, cuánto corresponde a tus gastos propios ("Personal") frente a consumos de terceros (extensiones), la utilización global de tu límite de crédito y una matriz visual que detecta automáticamente el sello de la red (VISA, AMEX, Mastercard o Maestro).',
         tip: 'Desde cada tarjeta en /cards podés disparar en 1 clic la verificación del resumen, la carga rápida en bloque o el registro del pago mensual.'
       },
       {
@@ -222,7 +222,8 @@ export const WIKI_ARTICLES: WikiArticle[] = [
     sections: [
       {
         title: 'Jerarquía Institución -> Cuentas y Alta Continua con Saldo Inicial',
-        content: 'Cada cuenta pertenece a una Institución Financiera (por ejemplo N26, Commbank, Itaú o Wise). Al crear una nueva institución desde Cuentas, la app te lleva directamente al formulario para dar de alta sus productos financieros (Cuenta Corriente, Caja de Ahorro, Tarjeta de Crédito, Inversión o Efectivo), permitiéndote ingresar el saldo inicial de apertura en el acto (asentado como ADJUSTMENT sin alterar tus gastos) y sumar varios productos seguidos con el botón "Crear y agregar otro producto".'
+        content: 'Cada cuenta pertenece a una Institución Financiera (por ejemplo N26, Commbank, Itaú o Wise). En Cuentas (/accounts) visualizás y creás tus cuentas bancarias, cajas de ahorro, inversiones y billeteras de efectivo (las tarjetas de crédito se gestionan en su propia sección /cards, accesible desde el botón "Ir a tarjetas de crédito"). Al crear una nueva institución, la app te lleva directamente al formulario para dar de alta sus cuentas con saldo inicial de apertura (asentado como ADJUSTMENT sin alterar tus gastos) y sumar varios productos seguidos con "Crear y agregar otro producto".',
+        tip: 'Si una institución solo tiene tarjetas de crédito, en /accounts verás el aviso "Sin cuentas todavía, es posible tengas otros productos." y podrás gestionar tus plásticos desde /cards.'
       },
       {
         title: 'Cuenta Cash Opcional y Retiros de Cajero (ATM)',
@@ -339,9 +340,14 @@ export const WIKI_ARTICLES: WikiArticle[] = [
       {
         title: 'Sembrado de Categorías Iniciales',
         content: 'Si tu cuenta es nueva, podés hacer clic en "Cargar categorías recomendadas" para inicializar automáticamente una estructura completa pensada para nómadas (Comida, Supermercado, Alquiler, Vuelos, Transporte, Salidas, Servicios y Salud).'
+      },
+      {
+        title: 'Exploración de Movimientos por Categoría y "Sin categoría"',
+        content: 'Al hacer clic en cualquier categoría desde /categories accedés a su detalle completo (/categories/{id}) con todos sus movimientos, totales por divisa, paginación de a 20 ítems, carga incremental ("Cargar movimientos anteriores") y botones para editar o eliminar cada fila. Por defecto muestra "Todos los movimientos", pero podés filtrar por período contable con el mismo selector de /people y limpiar el filtro con "Borrar filtro". Además, si tenés gastos o ingresos sin clasificar, aparece automáticamente la tarjeta "Sin categoría" (/categories/uncategorized) para asignarlos en pocos toques y desaparecerá en cuanto queden todos clasificados.',
+        tip: 'Cuando cambiás la categoría de un movimiento desde el detalle o desde "Sin categoría", se quita al instante de la lista actual para que puedas depurar tu historial sin perder el foco.'
       }
     ],
-    relatedFaqIds: ['faq-cat-create', 'faq-cat-deactivate']
+    relatedFaqIds: ['faq-cat-create', 'faq-cat-deactivate', 'faq-cat-movements']
   },
   {
     id: 'wiki-budget',
@@ -356,8 +362,8 @@ export const WIKI_ARTICLES: WikiArticle[] = [
     summary: 'Planificá tus gastos fijos recurrentes, ingresos proyectados y cuotas vigentes del mes con barras de progreso multi-moneda y ejecución en un solo toque.',
     sections: [
       {
-        title: 'Gastos Fijos e Ingresos Proyectados',
-        content: 'En /budget podés dar de alta, editar o desactivar tus estimaciones mensuales tanto de gastos fijos (Alquiler, Internet, Gimnasio, Seguros) como de ingresos proyectados (Sueldo, Honorarios). Cada estimación se vincula a una categoría, una divisa, un día estimado del mes (1 al 31) y una cuenta preferida opcional.',
+        title: 'Gastos Fijos e Ingresos Proyectados con Recurrencia',
+        content: 'En /budget podés dar de alta, editar o desactivar tus estimaciones tanto de gastos fijos (Alquiler, Internet, Gimnasio, Seguros) como de ingresos proyectados (Sueldo, Honorarios). Cada estimación se vincula a una categoría, una divisa, una fecha de vencimiento o cobro, su recurrencia (Semanal, Quincenal, Mensual o Anual) y una cuenta preferida opcional. Los compromisos semanales y quincenales proyectan automáticamente todas sus ocurrencias dentro del mes, mientras que los anuales solo suman al presupuesto en el mes en que vencen.',
         tip: 'Si el pago de un gasto fijo o el cobro de un ingreso ya no corre más, desactivalo con un clic sin perder tu historial.'
       },
       {
@@ -553,11 +559,11 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'faq-card-analytics-center',
-    question: '¿Dónde puedo ver todas mis tarjetas juntas, cuándo libero cuotas y cuánto gastaron terceros?',
-    answer: 'En la sección "Tarjetas de crédito" (/cards) del menú principal (que se activa automáticamente cuando tenés al menos una tarjeta de crédito creada). Ahí vas a encontrar tus plásticos con detección automática de sello (VISA, AMEX, Mastercard o Maestro), el desglose entre tu consumo propio ("Personal") y el de terceros, la curva de liberación de cuotas a 6 o 12 meses y la tabla maestra de todos tus planes de cuotas activos.',
+    question: '¿Dónde puedo crear y ver todas mis tarjetas juntas, cuándo libero cuotas y cuánto gastaron terceros?',
+    answer: 'En la sección "Tarjetas de crédito" (/cards), accesible desde el menú principal o desde el botón "Ir a tarjetas de crédito" en Cuentas (/accounts). Desde la esquina superior derecha podés tocar "+ Nueva tarjeta de crédito" para dar de alta un plástico eligiendo una institución vigente o creando una nueva en el acto. Ahí también encontrás tus plásticos con detección automática de sello (VISA, AMEX, Mastercard o Maestro), el desglose entre tu consumo propio ("Personal") y el de terceros, la curva de liberación de cuotas a 6 o 12 meses y la tabla maestra de todos tus planes de cuotas activos.',
     category: 'cards',
     categoryLabel: 'Tarjetas de crédito & Cuotas',
-    tags: ['tarjetas', 'análisis', 'cuotas futuras', 'liberación', 'visa', 'mastercard', 'amex', 'maestro', 'terceros'],
+    tags: ['tarjetas', 'crear tarjeta', 'nueva tarjeta', 'análisis', 'cuotas futuras', 'liberación', 'visa', 'mastercard', 'amex', 'maestro', 'terceros'],
     relatedWikiSlug: 'tarjetas-de-credito-y-cuotas'
   },
   {
@@ -804,12 +810,21 @@ export const FAQ_ITEMS: FaqItem[] = [
     relatedWikiSlug: 'categorias-y-personalizacion'
   },
   {
-    id: 'faq-budget-create',
-    question: '¿Cómo agrego o edito mis gastos fijos e ingresos proyectados del mes?',
-    answer: 'Entrá a "Presupuesto" (/budget) y tocá "Nuevo estimado". Elegí si es un gasto fijo recurrente o un ingreso proyectado, asignale un monto, moneda, categoría vinculada, día de vencimiento (1 al 31) y tu cuenta preferida. Podés editar o desactivar cualquier estimado cuando cambien tus costos fijos.',
+    id: 'faq-cat-movements',
+    question: '¿Cómo veo todos los movimientos de una categoría o los que quedaron "Sin categoría"?',
+    answer: 'Entrá a "Categorías" (/categories) y tocá cualquier categoría para abrir su listado completo (/categories/{id}), con botones de editar y eliminar, paginación y carga de movimientos anteriores. Por defecto muestra "Todos los movimientos", y podés filtrar por período contable o tocar "Borrar filtro" para volver a ver todo. Si tenés ingresos o gastos sin categoría asignada, también verás la tarjeta "Sin categoría" para clasificarlos rápido.',
     category: 'budget',
     categoryLabel: 'Presupuesto & Categorías',
-    tags: ['presupuesto', 'gastos fijos', 'ingresos', 'alquiler', 'estimado', 'crear', 'editar'],
+    tags: ['categoría', 'movimientos', 'sin categoría', 'período contable', 'filtro', 'paginación'],
+    relatedWikiSlug: 'categorias-y-personalizacion'
+  },
+  {
+    id: 'faq-budget-create',
+    question: '¿Cómo agrego o edito mis gastos fijos e ingresos proyectados del mes?',
+    answer: 'Entrá a "Presupuesto" (/budget) y tocá "Nuevo estimado". Elegí si es un gasto fijo recurrente o un ingreso proyectado, asignale un monto, moneda, categoría vinculada, fecha de vencimiento (o cobro), recurrencia (Semanal, Quincenal, Mensual o Anual) y tu cuenta preferida. Podés editar o desactivar cualquier estimado cuando cambien tus costos fijos.',
+    category: 'budget',
+    categoryLabel: 'Presupuesto & Categorías',
+    tags: ['presupuesto', 'gastos fijos', 'ingresos', 'alquiler', 'estimado', 'crear', 'editar', 'recurrencia', 'semanal', 'quincenal', 'mensual', 'anual', 'vencimiento'],
     relatedWikiSlug: 'presupuesto-mensual-y-gastos-fijos'
   },
   {
@@ -974,7 +989,7 @@ export const QUICK_GUIDES: QuickGuide[] = [
     routeLabel: 'Ir a Presupuesto',
     steps: [
       'Entrá a "Presupuesto" desde el menú lateral (o desde la tarjeta de Presupuesto en el Dashboard) y tocá "Nuevo estimado".',
-      'Elegí "Gasto fijo recurrente", ingresá el concepto (ej. Alquiler), el monto estimado, la moneda, su categoría y el día de vencimiento.',
+      'Elegí "Gasto fijo recurrente", ingresá el concepto (ej. Alquiler), el monto estimado, la moneda, su categoría, la fecha de vencimiento y la recurrencia (Semanal, Quincenal, Mensual o Anual).',
       'Seleccioná tu cuenta preferida para habilitar el pago rápido y guardá.',
       'Cuando llegue el día de pago, simplemente tocá "Ejecutar pago" en la tarjeta del estimado para asentarlo al instante en tu libro contable.'
     ]

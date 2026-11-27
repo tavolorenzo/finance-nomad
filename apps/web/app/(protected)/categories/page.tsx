@@ -12,9 +12,10 @@ export default async function CategoriesPage() {
   if (!user) redirect('/login')
 
   let categoriesWithStats: (Category & { transaction_count?: number })[] = []
+  let uncategorizedCount = 0
 
   try {
-    const [{ data: categories }, { data: txGroup }] = await Promise.all([
+    const [{ data: categories }, { data: txGroup }, { count: uncatCount }] = await Promise.all([
       supabase
         .from('categories')
         .select('*')
@@ -24,7 +25,13 @@ export default async function CategoriesPage() {
         .from('master_transactions')
         .select('category_id')
         .eq('user_id', user.id)
-        .not('category_id', 'is', null)
+        .not('category_id', 'is', null),
+      supabase
+        .from('master_transactions')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .is('category_id', null)
+        .in('type', ['OUTCOME', 'INCOME'])
     ])
 
     const countMap = new Map<string, number>()
@@ -38,6 +45,7 @@ export default async function CategoriesPage() {
       ...cat,
       transaction_count: countMap.get(cat.id) ?? 0
     }))
+    uncategorizedCount = uncatCount ?? 0
   } catch {
     // Modo offline o error de red
   }
@@ -53,7 +61,10 @@ export default async function CategoriesPage() {
         </p>
       </div>
 
-      <CategoryList categories={categoriesWithStats} />
+      <CategoryList
+        categories={categoriesWithStats}
+        uncategorizedCount={uncategorizedCount}
+      />
     </main>
   )
 }

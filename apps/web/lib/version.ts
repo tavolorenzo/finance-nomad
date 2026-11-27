@@ -20,7 +20,7 @@ export interface RemoteVersionPayload {
 }
 
 export function getAppVersion(): string {
-  return process.env.NEXT_PUBLIC_APP_VERSION || '2.27.0'
+  return process.env.NEXT_PUBLIC_APP_VERSION || '2.30.0'
 }
 
 export function getCommitSha(): string | null {

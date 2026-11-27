@@ -1,4 +1,6 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { Building2, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getAuthenticatedUser } from '@/lib/supabase/auth-helper'
 import { getRate } from '@/lib/fx'
@@ -141,13 +143,29 @@ export default async function CreditCardsPage({
 
   return (
     <main className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary">
-          Tarjetas de Crédito
-        </h1>
-        <p className="text-xs text-text-muted mt-0.5">
-          Analizá tus resúmenes mensuales, proyección de cuotas futuras y gastos compartidos en un solo lugar
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary">
+            Tarjetas de Crédito
+          </h1>
+          <p className="text-xs text-text-muted mt-0.5">
+            Analizá tus resúmenes mensuales, proyección de cuotas futuras y gastos compartidos en un solo lugar
+          </p>
+        </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+          <Link
+            href="/accounts"
+            className="inline-flex items-center justify-center gap-1.5 bg-surface-2 border border-border text-text-primary text-xs font-medium px-3.5 py-2 rounded-control hover:bg-surface-1 transition"
+          >
+            <Building2 size={15} className="text-accent" /> Ir a cuentas
+          </Link>
+          <Link
+            href="/cards/new"
+            className="inline-flex items-center justify-center gap-1.5 bg-accent text-[color:var(--on-accent)] text-xs font-medium px-3.5 py-2 rounded-control hover:opacity-90 transition"
+          >
+            <Plus size={15} /> Nueva tarjeta de crédito
+          </Link>
+        </div>
       </div>
 
       <CreditCardsDashboard

@@ -81,11 +81,14 @@ describe('BudgetEstimateModal', () => {
     fireEvent.change(screen.getByLabelText(/Nombre \/ Concepto/i), {
       target: { value: 'Alquiler Mensual' }
     })
-    fireEvent.change(screen.getByLabelText(/Monto mensual estimado/i), {
+    fireEvent.change(screen.getByLabelText(/Monto estimado/i), {
       target: { value: '950' }
     })
-    fireEvent.change(screen.getByLabelText(/Día de vencimiento/i), {
-      target: { value: '8' }
+    fireEvent.change(screen.getByLabelText(/Fecha de vencimiento/i), {
+      target: { value: '2026-12-08' }
+    })
+    fireEvent.change(screen.getByLabelText(/Recurrencia/i), {
+      target: { value: 'BIWEEKLY' }
     })
 
     fireEvent.click(screen.getByRole('button', { name: /Crear estimación/i }))
@@ -98,7 +101,8 @@ describe('BudgetEstimateModal', () => {
           estimatedAmount: 950,
           currency: 'USD',
           categoryId: 'cat-1',
-          dueDay: 8
+          dueDate: '2026-12-08',
+          recurrence: 'BIWEEKLY'
         })
       )
     })

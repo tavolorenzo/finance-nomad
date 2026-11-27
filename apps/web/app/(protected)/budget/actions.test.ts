@@ -122,14 +122,15 @@ describe('budget server actions', () => {
     vi.mocked(supabaseServer.createClient).mockResolvedValue(mockSupabase as any)
   })
 
-  it('createBudgetEstimate valida e inserta un nuevo estimado de gasto fijo', async () => {
+  it('createBudgetEstimate valida e inserta un nuevo estimado de gasto fijo con fecha de vencimiento y recurrencia', async () => {
     const res = await createBudgetEstimate({
       name: '  Fibra Óptica  ',
       type: 'EXPENSE_ESTIMATE',
       estimatedAmount: 45.5,
       currency: 'usd',
       categoryId: 'cat-services',
-      dueDay: 12,
+      dueDate: '2026-11-12',
+      recurrence: 'MONTHLY',
       preferredAccountId: 'acc-1'
     })
 
@@ -142,11 +143,39 @@ describe('budget server actions', () => {
         estimated_amount: 45.5,
         currency: 'USD',
         category_id: 'cat-services',
+        due_date: '2026-11-12',
         due_day: 12,
+        recurrence: 'MONTHLY',
         preferred_account_id: 'acc-1',
         is_active: true
       })
     )
+  })
+
+  it('createBudgetEstimate rechaza fechas de vencimiento inválidas o recurrencias desconocidas', async () => {
+    await expect(
+      createBudgetEstimate({
+        name: 'Seguro',
+        type: 'EXPENSE_ESTIMATE',
+        estimatedAmount: 100,
+        currency: 'USD',
+        categoryId: 'cat-1',
+        dueDate: '2026-02-30',
+        recurrence: 'ANNUAL'
+      })
+    ).rejects.toThrow('Ingresá una fecha de vencimiento válida')
+
+    await expect(
+      createBudgetEstimate({
+        name: 'Seguro',
+        type: 'EXPENSE_ESTIMATE',
+        estimatedAmount: 100,
+        currency: 'USD',
+        categoryId: 'cat-1',
+        dueDate: '2026-11-10',
+        recurrence: 'DAILY' as any
+      })
+    ).rejects.toThrow('Seleccioná una recurrencia válida')
   })
 
   it('createBudgetEstimate rechaza montos menores o iguales a cero', async () => {
@@ -161,14 +190,15 @@ describe('budget server actions', () => {
     ).rejects.toThrow('El monto estimado debe ser mayor a 0.')
   })
 
-  it('updateBudgetEstimate actualiza los campos y el estado activo', async () => {
+  it('updateBudgetEstimate actualiza fecha de vencimiento, recurrencia y estado activo', async () => {
     await updateBudgetEstimate('est-1', {
       name: 'Alquiler Actualizado',
       type: 'EXPENSE_ESTIMATE',
       estimatedAmount: 1100,
       currency: 'USD',
       categoryId: 'cat-1',
-      dueDay: 5,
+      dueDate: '2026-12-05',
+      recurrence: 'BIWEEKLY',
       isActive: false
     })
 
@@ -176,7 +206,9 @@ describe('budget server actions', () => {
       expect.objectContaining({
         name: 'Alquiler Actualizado',
         estimated_amount: 1100,
+        due_date: '2026-12-05',
         due_day: 5,
+        recurrence: 'BIWEEKLY',
         is_active: false
       })
     )

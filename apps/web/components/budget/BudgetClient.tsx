@@ -13,6 +13,7 @@ import {
   Landmark,
   PiggyBank,
   Calendar,
+  Repeat,
   ArrowUpRight,
   ArrowDownLeft,
   CheckCircle2,
@@ -25,7 +26,10 @@ import { useOnlineStatus } from '@/lib/hooks/use-online-status'
 import { rethrowIfRedirect } from '@/lib/next/rethrow-redirect'
 import { toggleBudgetEstimateActive } from '@/app/(protected)/budget/actions'
 import {
+  RECURRENCE_LABELS,
   computeBudgetMonthSummary,
+  formatShortDate,
+  normalizeRecurrence,
   type EnrichedBudgetEstimate
 } from '@/lib/budget/calculations'
 import { ExecutePaymentButton } from '@/components/ExecutePaymentButton'
@@ -104,6 +108,12 @@ export function BudgetClient({
   const [estimateToEdit, setEstimateToEdit] = useState<BudgetEstimate | null>(null)
   const [togglingId, setTogglingId] = useState<string | null>(null)
 
+  // Fallback offline: hidratar estimaciones desde LedgerContext (IndexedDB) si SSR devolvió vacío
+  const effectiveEstimates = useMemo(() => {
+    if (initialEstimates.length > 0) return initialEstimates
+    return ledger?.estimates ?? []
+  }, [initialEstimates, ledger?.estimates])
+
   // Combinar transacciones SSR con las transacciones reactivas del Ledger en cliente (Zero-Wait UI)
   const mergedTransactions = useMemo(() => {
     const map = new Map<string, MasterTransaction>()
@@ -131,7 +141,7 @@ export function BudgetClient({
     () =>
       computeBudgetMonthSummary({
         period,
-        estimates: initialEstimates,
+        estimates: effectiveEstimates,
         transactions: mergedTransactions,
         loans: initialLoans,
         people,
@@ -141,7 +151,7 @@ export function BudgetClient({
       }),
     [
       period,
-      initialEstimates,
+      effectiveEstimates,
       mergedTransactions,
       initialLoans,
       people,
@@ -152,8 +162,8 @@ export function BudgetClient({
   )
 
   const inactiveEstimates = useMemo(
-    () => initialEstimates.filter((e) => e.is_active === false),
-    [initialEstimates]
+    () => effectiveEstimates.filter((e) => e.is_active === false),
+    [effectiveEstimates]
   )
 
   function openNewEstimate(type: BudgetEstimateType = 'EXPENSE_ESTIMATE') {
@@ -183,6 +193,18 @@ export function BudgetClient({
 
   function renderDueBadge(est: EnrichedBudgetEstimate) {
     const isIncome = est.type === 'INCOME_ESTIMATE'
+    if (est.dueStatus === 'not_in_period') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-2 text-text-muted">
+          <Calendar size={11} />
+          <span>
+            {est.nextDueDate
+              ? `Próx. ${formatShortDate(est.nextDueDate, true)}`
+              : 'Fuera de este mes'}
+          </span>
+        </span>
+      )
+    }
     if (est.isCovered) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-income/15 text-income">
@@ -200,30 +222,41 @@ export function BudgetClient({
       )
     }
     if (est.dueStatus === 'overdue') {
+      const dateSuffix = est.nextDueDate ? ` (${formatShortDate(est.nextDueDate)})` : ''
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-expense/15 text-expense">
           <AlertCircle size={11} />
           <span>
-            {est.daysUntilDue && est.daysUntilDue < 0
-              ? `Vencido hace ${Math.abs(est.daysUntilDue)} d`
-              : 'Pendiente vencido'}
+            {est.daysUntilDue !== null && est.daysUntilDue < 0
+              ? `Vencido hace ${Math.abs(est.daysUntilDue)} d${dateSuffix}`
+              : `Pendiente vencido${dateSuffix}`}
           </span>
         </span>
       )
     }
-    if (est.due_day) {
+    if (est.nextDueDate) {
+      const shortDate = formatShortDate(est.nextDueDate)
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-2 text-text-secondary">
           <Calendar size={11} />
           <span>
-            {est.daysUntilDue !== null && est.daysUntilDue <= 7
-              ? `En ${est.daysUntilDue} d (día ${est.due_day})`
-              : `Día ${est.due_day}`}
+            {est.daysUntilDue !== null && est.daysUntilDue >= 0 && est.daysUntilDue <= 7
+              ? `En ${est.daysUntilDue} d (${shortDate})`
+              : `${isIncome ? 'Cobro' : 'Vence'} ${shortDate}`}
           </span>
         </span>
       )
     }
     return null
+  }
+
+  function renderRecurrenceBadge(est: EnrichedBudgetEstimate) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent/10 text-accent">
+        <Repeat size={10} />
+        <span>{RECURRENCE_LABELS[est.recurrence]}</span>
+      </span>
+    )
   }
 
   const hasAnyEstimate =
@@ -431,20 +464,29 @@ export function BudgetClient({
               return (
                 <div
                   key={est.id}
-                  className="bg-surface-1 border border-border rounded-card p-4 space-y-3 flex flex-col justify-between"
+                  className={`bg-surface-1 border border-border rounded-card p-4 space-y-3 flex flex-col justify-between ${
+                    !est.isInPeriod ? 'opacity-70' : ''
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-sm font-semibold text-text-primary">
                           {est.name}
                         </p>
+                        {renderRecurrenceBadge(est)}
                         {renderDueBadge(est)}
                       </div>
                       <p className="text-xs text-text-muted">
                         {est.categories?.name ?? 'Sin categoría'}
                         {prefAcc ? ` · Cuenta: ${prefAcc.name}` : ''}
                       </p>
+                      {est.isInPeriod && est.occurrenceCount > 1 && (
+                        <p className="text-[11px] text-text-muted font-mono tabular-nums amount">
+                          {est.occurrenceCount} vencimientos este mes ·{' '}
+                          {formatMoney(est.estimated_amount, est.currency)} c/u
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -477,23 +519,32 @@ export function BudgetClient({
                     </div>
                   </div>
 
-                  <div>
-                    <div className="h-2 bg-surface-2 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-300 ${
-                          est.isCovered ? 'bg-income' : 'bg-accent'
-                        }`}
-                        style={{ width: `${est.coveragePct}%` }}
-                      />
+                  {est.isInPeriod ? (
+                    <div>
+                      <div className="h-2 bg-surface-2 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-300 ${
+                            est.isCovered ? 'bg-income' : 'bg-accent'
+                          }`}
+                          style={{ width: `${est.coveragePct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between items-center text-xs text-text-muted mt-1.5 font-mono tabular-nums amount">
+                        <span>{est.coveragePct}% cubierto</span>
+                        <span>
+                          {formatMoney(est.realAmountInEstimateCurrency, est.currency)} /{' '}
+                          {formatMoney(est.monthlyEstimatedAmount, est.currency)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-center text-xs text-text-muted mt-1.5 font-mono tabular-nums amount">
-                      <span>{est.coveragePct}% cubierto</span>
-                      <span>
-                        {formatMoney(est.realAmountInEstimateCurrency, est.currency)} /{' '}
+                  ) : (
+                    <div className="flex justify-between items-center text-xs text-text-muted pt-1 border-t border-border-subtle">
+                      <span>No vence en {formatPeriodLabel(period)}</span>
+                      <span className="font-mono tabular-nums amount">
                         {formatMoney(est.estimated_amount, est.currency)}
                       </span>
                     </div>
-                  </div>
+                  )}
                 </div>
               )
             })}
@@ -621,20 +672,29 @@ export function BudgetClient({
               return (
                 <div
                   key={est.id}
-                  className="bg-surface-1 border border-border rounded-card p-4 space-y-3 flex flex-col justify-between"
+                  className={`bg-surface-1 border border-border rounded-card p-4 space-y-3 flex flex-col justify-between ${
+                    !est.isInPeriod ? 'opacity-70' : ''
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-sm font-semibold text-text-primary">
                           {est.name}
                         </p>
+                        {renderRecurrenceBadge(est)}
                         {renderDueBadge(est)}
                       </div>
                       <p className="text-xs text-text-muted">
                         {est.categories?.name ?? 'Sin categoría'}
                         {prefAcc ? ` · Cuenta: ${prefAcc.name}` : ''}
                       </p>
+                      {est.isInPeriod && est.occurrenceCount > 1 && (
+                        <p className="text-[11px] text-text-muted font-mono tabular-nums amount">
+                          {est.occurrenceCount} cobros este mes ·{' '}
+                          {formatMoney(est.estimated_amount, est.currency)} c/u
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -667,21 +727,30 @@ export function BudgetClient({
                     </div>
                   </div>
 
-                  <div>
-                    <div className="h-2 bg-surface-2 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-income transition-all duration-300"
-                        style={{ width: `${est.coveragePct}%` }}
-                      />
+                  {est.isInPeriod ? (
+                    <div>
+                      <div className="h-2 bg-surface-2 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-income transition-all duration-300"
+                          style={{ width: `${est.coveragePct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between items-center text-xs text-text-muted mt-1.5 font-mono tabular-nums amount">
+                        <span>{est.coveragePct}% acreditado</span>
+                        <span className="text-income font-semibold">
+                          {formatMoney(est.realAmountInEstimateCurrency, est.currency)} /{' '}
+                          {formatMoney(est.monthlyEstimatedAmount, est.currency)}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-center text-xs text-text-muted mt-1.5 font-mono tabular-nums amount">
-                      <span>{est.coveragePct}% acreditado</span>
-                      <span className="text-income font-semibold">
-                        {formatMoney(est.realAmountInEstimateCurrency, est.currency)} /{' '}
+                  ) : (
+                    <div className="flex justify-between items-center text-xs text-text-muted pt-1 border-t border-border-subtle">
+                      <span>No corresponde en {formatPeriodLabel(period)}</span>
+                      <span className="font-mono tabular-nums amount text-income">
                         {formatMoney(est.estimated_amount, est.currency)}
                       </span>
                     </div>
-                  </div>
+                  )}
                 </div>
               )
             })}
@@ -713,7 +782,8 @@ export function BudgetClient({
                     <p className="font-medium text-text-primary">
                       {est.name}{' '}
                       <span className="text-text-muted">
-                        ({est.type === 'INCOME_ESTIMATE' ? 'Ingreso' : 'Gasto fijo'})
+                        ({est.type === 'INCOME_ESTIMATE' ? 'Ingreso' : 'Gasto fijo'} ·{' '}
+                        {RECURRENCE_LABELS[normalizeRecurrence(est.recurrence)]})
                       </span>
                     </p>
                     <p className="font-mono tabular-nums amount text-text-muted">

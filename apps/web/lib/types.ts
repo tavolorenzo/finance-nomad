@@ -135,6 +135,7 @@ export interface LoanWithInstallments extends Loan {
 }
 
 export type BudgetEstimateType = 'INCOME_ESTIMATE' | 'EXPENSE_ESTIMATE'
+export type BudgetRecurrence = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'ANNUAL'
 
 export interface BudgetEstimate {
   id: string
@@ -145,6 +146,8 @@ export interface BudgetEstimate {
   currency: string
   category_id: string
   due_day: number | null
+  due_date?: string | null
+  recurrence?: BudgetRecurrence
   preferred_account_id: string | null
   is_active: boolean
   created_at?: string

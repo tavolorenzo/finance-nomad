@@ -1,6 +1,6 @@
 {
   "name": "finance-nomad-web",
-  "version": "2.27.0",
+  "version": "2.30.0",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -3,7 +3,8 @@ import {
   buildCustomRatesMap,
   convertAmountSync,
   computeBudgetMonthSummary,
-  evaluateDueStatus
+  evaluateDueStatus,
+  getEstimateScheduleForPeriod
 } from './calculations'
 import type {
   BudgetEstimate,
@@ -33,23 +34,84 @@ describe('budget calculations', () => {
     expect(convertAmountSync(100, 'USD', 'EUR', ratesMap, 'USD')).toBe(90)
   })
 
-  it('evaluateDueStatus determina estados cubierto, hoy, vencido y próximo', () => {
+  it('getEstimateScheduleForPeriod calcula ocurrencias para recurrencia Semanal, Quincenal, Mensual y Anual', () => {
+    // Semanal desde viernes 2026-11-06 -> 4 viernes en noviembre (6, 13, 20, 27)
+    const weekly = getEstimateScheduleForPeriod(
+      { due_date: '2026-11-06', due_day: 6, recurrence: 'WEEKLY' },
+      '2026-11'
+    )
+    expect(weekly.isInPeriod).toBe(true)
+    expect(weekly.count).toBe(4)
+    expect(weekly.occurrences).toEqual([
+      '2026-11-06',
+      '2026-11-13',
+      '2026-11-20',
+      '2026-11-27'
+    ])
+
+    // Quincenal desde 2026-11-05 -> 2 veces en noviembre (5 y 19)
+    const biweekly = getEstimateScheduleForPeriod(
+      { due_date: '2026-11-05', due_day: 5, recurrence: 'BIWEEKLY' },
+      '2026-11'
+    )
+    expect(biweekly.isInPeriod).toBe(true)
+    expect(biweekly.count).toBe(2)
+    expect(biweekly.occurrences).toEqual(['2026-11-05', '2026-11-19'])
+
+    // Mensual con día 31 en febrero -> ajusta al último día del mes (2027-02-28)
+    const monthlyFeb = getEstimateScheduleForPeriod(
+      { due_date: '2026-01-31', due_day: 31, recurrence: 'MONTHLY' },
+      '2027-02'
+    )
+    expect(monthlyFeb.isInPeriod).toBe(true)
+    expect(monthlyFeb.count).toBe(1)
+    expect(monthlyFeb.occurrences).toEqual(['2027-02-28'])
+
+    // Anual en marzo consultado en noviembre -> fuera de período, próximo vencimiento marzo 2027
+    const annualOut = getEstimateScheduleForPeriod(
+      { due_date: '2026-03-15', due_day: 15, recurrence: 'ANNUAL' },
+      '2026-11'
+    )
+    expect(annualOut.isInPeriod).toBe(false)
+    expect(annualOut.count).toBe(0)
+    expect(annualOut.nextUpcomingDate).toBe('2027-03-15')
+
+    // Anual en marzo consultado en marzo 2027 -> 1 ocurrencia
+    const annualIn = getEstimateScheduleForPeriod(
+      { due_date: '2026-03-15', due_day: 15, recurrence: 'ANNUAL' },
+      '2027-03'
+    )
+    expect(annualIn.isInPeriod).toBe(true)
+    expect(annualIn.count).toBe(1)
+    expect(annualIn.occurrences).toEqual(['2027-03-15'])
+  })
+
+  it('evaluateDueStatus determina estados cubierto, hoy, vencido, próximo y fuera de período', () => {
     const refDate = new Date(2026, 10, 10) // 10 de noviembre de 2026
-    expect(evaluateDueStatus(15, true, '2026-11', refDate)).toEqual({
+    expect(evaluateDueStatus(['2026-11-15'], true, '2026-11', true, refDate)).toEqual({
       dueStatus: 'covered',
-      daysUntilDue: null
+      daysUntilDue: null,
+      nextDueDate: '2026-11-15'
     })
-    expect(evaluateDueStatus(10, false, '2026-11', refDate)).toEqual({
+    expect(evaluateDueStatus(['2026-11-10'], false, '2026-11', true, refDate)).toEqual({
       dueStatus: 'due_today',
-      daysUntilDue: 0
+      daysUntilDue: 0,
+      nextDueDate: '2026-11-10'
     })
-    expect(evaluateDueStatus(5, false, '2026-11', refDate)).toEqual({
+    expect(evaluateDueStatus(['2026-11-05'], false, '2026-11', true, refDate)).toEqual({
       dueStatus: 'overdue',
-      daysUntilDue: -5
+      daysUntilDue: -5,
+      nextDueDate: '2026-11-05'
     })
-    expect(evaluateDueStatus(18, false, '2026-11', refDate)).toEqual({
+    expect(evaluateDueStatus(['2026-11-18'], false, '2026-11', true, refDate)).toEqual({
       dueStatus: 'upcoming',
-      daysUntilDue: 8
+      daysUntilDue: 8,
+      nextDueDate: '2026-11-18'
+    })
+    expect(evaluateDueStatus([], false, '2026-11', false, refDate, '2027-03-15')).toEqual({
+      dueStatus: 'not_in_period',
+      daysUntilDue: null,
+      nextDueDate: '2027-03-15'
     })
   })
 
@@ -231,5 +293,71 @@ describe('budget calculations', () => {
 
     // Margen proyectado: 3000 - (1000 + 370) = 1630
     expect(summary.projectedSavingsDisplay).toBe(1630)
+  })
+
+  it('computeBudgetMonthSummary multiplica estimados semanales/quincenales y excluye del total mensual los anuales fuera de mes', () => {
+    const estimates: BudgetEstimate[] = [
+      {
+        id: 'est-weekly',
+        name: 'Supermercado semanal',
+        type: 'EXPENSE_ESTIMATE',
+        estimated_amount: 50,
+        currency: 'USD',
+        category_id: 'cat-food',
+        due_day: 6,
+        due_date: '2026-11-06',
+        recurrence: 'WEEKLY',
+        preferred_account_id: null,
+        is_active: true
+      },
+      {
+        id: 'est-annual-out',
+        name: 'Seguro Anual Auto',
+        type: 'EXPENSE_ESTIMATE',
+        estimated_amount: 600,
+        currency: 'USD',
+        category_id: 'cat-insurance',
+        due_day: 15,
+        due_date: '2026-03-15',
+        recurrence: 'ANNUAL',
+        preferred_account_id: null,
+        is_active: true
+      },
+      {
+        id: 'est-biweekly-income',
+        name: 'Cobro Quincenal',
+        type: 'INCOME_ESTIMATE',
+        estimated_amount: 1000,
+        currency: 'USD',
+        category_id: 'cat-salary',
+        due_day: 5,
+        due_date: '2026-11-05',
+        recurrence: 'BIWEEKLY',
+        preferred_account_id: null,
+        is_active: true
+      }
+    ]
+
+    const summary = computeBudgetMonthSummary({
+      period: '2026-11',
+      estimates,
+      transactions: [],
+      displayCurrency: 'USD',
+      ratesMap: { USD_USD: 1 },
+      referenceDate: new Date(2026, 10, 10)
+    })
+
+    // Semanal: 4 ocurrencias * 50 = 200; Anual en marzo: 0 en noviembre
+    expect(summary.totalExpenseEstimatedDisplay).toBe(200)
+    expect(summary.expenseEstimates[0].id).toBe('est-weekly')
+    expect(summary.expenseEstimates[0].occurrenceCount).toBe(4)
+    expect(summary.expenseEstimates[0].monthlyEstimatedAmount).toBe(200)
+    expect(summary.expenseEstimates[1].id).toBe('est-annual-out')
+    expect(summary.expenseEstimates[1].isInPeriod).toBe(false)
+    expect(summary.expenseEstimates[1].dueStatus).toBe('not_in_period')
+
+    // Quincenal ingreso: 2 ocurrencias * 1000 = 2000
+    expect(summary.totalIncomeEstimatedDisplay).toBe(2000)
+    expect(summary.projectedSavingsDisplay).toBe(1800)
   })
 })

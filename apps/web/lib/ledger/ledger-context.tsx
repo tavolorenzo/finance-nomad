@@ -1,7 +1,7 @@
 'use client'
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
-import type { Account, Category, MasterTransaction, Person, UserSettings, LoanWithInstallments, PortfolioTransaction } from '../types'
+import type { Account, BudgetEstimate, Category, MasterTransaction, Person, UserSettings, LoanWithInstallments, PortfolioTransaction } from '../types'
 import type {
   AccountBalance,
   BuildPersonSettlementInput,
@@ -23,7 +23,7 @@ interface BootstrapData {
   accounts: Account[]
   categories: Category[]
   people: Person[]
-  estimates: unknown[]
+  estimates: BudgetEstimate[]
   loans?: LoanWithInstallments[]
   portfolioTransactions?: PortfolioTransaction[]
   balances: AccountBalance[]
@@ -40,6 +40,7 @@ interface LedgerContextType {
   recentTransactions: MasterTransaction[]
   categories: Category[]
   people: Person[]
+  estimates: BudgetEstimate[]
   loans: LoanWithInstallments[]
   portfolioTransactions: PortfolioTransaction[]
   syncState: SyncState
@@ -85,6 +86,7 @@ export function LedgerProvider({
   )
   const [categories, setCategories] = useState<Category[]>(initialData?.categories ?? [])
   const [people, setPeople] = useState<Person[]>(initialData?.people ?? [])
+  const [estimates, setEstimates] = useState<BudgetEstimate[]>(initialData?.estimates ?? [])
   const [loans, setLoans] = useState<LoanWithInstallments[]>(initialData?.loans ?? [])
   const [portfolioTransactions, setPortfolioTransactions] = useState<PortfolioTransaction[]>(
     initialData?.portfolioTransactions ?? []
@@ -113,6 +115,9 @@ export function LedgerProvider({
           setRecentTransactions((prev) => (prev.length === 0 ? cached.recentTransactions : prev))
           setCategories((prev) => (prev.length === 0 ? cached.categories : prev))
           setPeople((prev) => (prev.length === 0 ? cached.people : prev))
+          if (cached.estimates && Array.isArray(cached.estimates)) {
+            setEstimates((prev) => (prev.length === 0 ? cached.estimates : prev))
+          }
           if (cached.loans && Array.isArray(cached.loans)) {
             setLoans((prev) => (prev.length === 0 ? cached.loans! : prev))
           }
@@ -134,6 +139,9 @@ export function LedgerProvider({
         setAccounts(fresh.accounts)
         setCategories(fresh.categories)
         setPeople(fresh.people)
+        if (fresh.estimates && Array.isArray(fresh.estimates)) {
+          setEstimates(fresh.estimates)
+        }
         if (fresh.loans && Array.isArray(fresh.loans)) {
           setLoans(fresh.loans)
         }
@@ -550,6 +558,7 @@ export function LedgerProvider({
         recentTransactions,
         categories,
         people,
+        estimates,
         loans,
         portfolioTransactions,
         syncState,
