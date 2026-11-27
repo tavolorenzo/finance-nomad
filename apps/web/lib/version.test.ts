@@ -19,9 +19,9 @@ describe('version and environment utility', () => {
   })
 
   it('obtiene la versión por defecto o de variable de entorno', () => {
-    expect(getAppVersion()).toBe('2.30.0')
-    process.env.NEXT_PUBLIC_APP_VERSION = '2.30.0'
-    expect(getAppVersion()).toBe('2.30.0')
+    expect(getAppVersion()).toBe('2.30.2')
+    process.env.NEXT_PUBLIC_APP_VERSION = '2.30.2'
+    expect(getAppVersion()).toBe('2.30.2')
   })
 
   it('extrae commitSha abreviado a 7 caracteres cuando está configurado', () => {

@@ -75,7 +75,7 @@ describe('LoanCard', () => {
 
     render(<LoanCard loan={paidLoan} accounts={mockAccounts} />)
     expect(screen.getByText('Finalizado')).toBeInTheDocument()
-    expect(screen.getByText(/Todas las cuotas se encuentran canceladas/i)).toBeInTheDocument()
+    expect(screen.getByText(/Todas las cuotas están canceladas/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Pagar Cuota/i })).not.toBeInTheDocument()
   })
 })

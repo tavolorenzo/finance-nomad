@@ -32,7 +32,7 @@ export function AmortizationTable({ loan, installments, accounts }: Amortization
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto border border-border rounded-panel bg-surface-1">
+      <div className="overflow-x-auto border border-border rounded-card bg-surface-1">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-border bg-surface-2 text-text-muted font-medium">
@@ -46,7 +46,7 @@ export function AmortizationTable({ loan, installments, accounts }: Amortization
               <th className="py-2.5 px-3 text-right">Acción</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border-subtle">
+          <tbody className="divide-y divide-border/60">
             {sorted.map((inst) => {
               const interestPlusVat = Math.round(((inst.interest || 0) + (inst.vat_amount || 0)) * 100) / 100
               const isNext = inst.period === nextPendingPeriod
@@ -83,19 +83,19 @@ export function AmortizationTable({ loan, installments, accounts }: Amortization
                   </td>
                   <td className="py-2.5 px-3 text-center whitespace-nowrap">
                     {inst.paid ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-income/15 text-income">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-income/15 text-income">
                         <Check size={11} /> Pagada
                       </span>
                     ) : isOverdue ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-expense/15 text-expense">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-expense/15 text-expense">
                         <AlertTriangle size={11} /> Vencida
                       </span>
                     ) : isNext ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-pending/15 text-pending">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-pending/15 text-pending">
                         <Clock size={11} /> Próxima
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-surface-2 text-text-muted">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-2 text-text-muted">
                         Pendiente
                       </span>
                     )}
@@ -108,10 +108,10 @@ export function AmortizationTable({ loan, installments, accounts }: Amortization
                     ) : isNext ? (
                       <button
                         onClick={() => setSelectedInstallment(inst)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-control text-[11px] font-medium transition ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-control text-[11px] font-medium text-[color:var(--on-accent)] transition ${
                           isBorrowed
-                            ? 'bg-expense text-white hover:brightness-110'
-                            : 'bg-income text-white hover:brightness-110'
+                            ? 'bg-expense hover:opacity-90'
+                            : 'bg-income hover:opacity-90'
                         }`}
                       >
                         {isBorrowed ? (

@@ -12,6 +12,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.30.2] - 2026-11-28
+### Corregido
+- **Normalización visual del módulo Préstamos (`/loans`, `/loans/new`, `/loans/[id]`, `LoansClient`, `LoanCard`, `LoanDetailClient`, `LoanForm`, `AmortizationTable`, `PayLoanInstallmentModal`, `QuickLoansWidget`)**:
+  - Reemplazo de tokens de radio inexistentes (`rounded-panel` → `rounded-card`, `rounded-pill` → `rounded-full`) para eliminar bordes rectos en tarjetas, tablas, modales y chips.
+  - Reemplazo de tokens de borde inexistentes (`border-border-subtle` / `divide-border-subtle` → `border-border/60` / `divide-border/60`) evitando el fallback claro en modo oscuro.
+  - Contraste accesible en botones primarios y de acción mediante `text-[color:var(--on-accent)]` en lugar de `text-white` hardcodeado, eliminación de sombras no permitidas (`shadow-sm`/`shadow-xl`) y clases de animación inexistentes, y elevación de modales con `bg-surface-2`.
+  - Alineación de inputs e íconos con los estilos base de `globals.css`, unificación de flechas de dirección en `QuickLoansWidget`, corrección de contador offline en el tab `Activos` (`activeLoans`) y ajuste menor de copy sin exclamaciones.
+
+## [2.30.1] - 2026-11-28
+### Corregido
+- **Soporte global de modificadores de opacidad en tokens de color Tailwind (`apps/web/tailwind.config.ts`)**:
+  - Se envuelven todos los tokens semánticos (`surface-0/1/2`, `text-primary/secondary/muted`, `border`, `accent`, `income`, `expense`, `pending`) con `color-mix(in srgb, var(--token) calc(<alpha-value> * 100%), transparent)`.
+  - Habilita la compilación de las 366 utilidades con opacidad (`/10`, `/15`, `/20`, `/30`, `/40`, `/60`, `/80`) usadas en 54 componentes (chips, badges, tabs activos, alertas, superficies translúcidas y bordes semánticos), eliminando los bordes blancos por fallback en modo oscuro.
+
 ## [2.30.0] - 2026-11-27
 ### Agregado
 - **Detalle de Movimientos por Categoría, Filtro por Período Contable y Categoría Virtual "Sin categoría" (`/categories`, `/categories/[id]`, `/categories/uncategorized`, `CategoryDetailClient.tsx`, `CategoryList.tsx`, `/api/transactions`, PRD §4.5)**:

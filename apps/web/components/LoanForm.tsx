@@ -146,7 +146,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Columna Izquierda: Formulario Principal */}
-        <div className="lg:col-span-7 space-y-5 bg-surface-1 border border-border rounded-panel p-5">
+        <div className="lg:col-span-7 space-y-5 bg-surface-1 border border-border rounded-card p-5">
           {/* Sentido del préstamo */}
           <div>
             <label className="block text-xs font-medium text-text-secondary mb-1.5">
@@ -190,7 +190,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
               onChange={(e) => setName(e.target.value)}
               placeholder="ej. Préstamo Personal Itaú o Préstamo viaje Diego"
               required
-              className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+              className="w-full"
             />
           </div>
 
@@ -201,7 +201,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 Capital Prestado
               </label>
               <div className="relative">
-                <DollarSign size={14} className="absolute left-3 top-2.5 text-text-muted" />
+                <DollarSign size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
                 <input
                   id="loan-principal"
                   type="number"
@@ -210,7 +210,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                   value={principal}
                   onChange={(e) => setPrincipal(e.target.value)}
                   required
-                  className="w-full bg-surface-2 border border-border rounded-control pl-8 pr-3 py-2 text-sm text-text-primary font-mono tabular-nums focus:outline-none focus:border-accent"
+                  className="w-full !pl-8 font-mono tabular-nums"
                 />
               </div>
             </div>
@@ -223,7 +223,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 id="loan-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full"
               >
                 {COMMON_CURRENCIES.map((c) => (
                   <option key={c} value={c}>
@@ -241,7 +241,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 Tasa TEA (%)
               </label>
               <div className="relative">
-                <Percent size={13} className="absolute right-3 top-2.5 text-text-muted" />
+                <Percent size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
                 <input
                   id="loan-tea"
                   type="number"
@@ -250,7 +250,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                   value={teaRateStr}
                   onChange={(e) => setTeaRateStr(e.target.value)}
                   placeholder="28.5"
-                  className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary font-mono tabular-nums focus:outline-none focus:border-accent"
+                  className="w-full !pr-8 font-mono tabular-nums"
                 />
               </div>
             </div>
@@ -267,7 +267,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 value={totalInstallments}
                 onChange={(e) => setTotalInstallments(e.target.value)}
                 required
-                className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary font-mono tabular-nums focus:outline-none focus:border-accent"
+                className="w-full font-mono tabular-nums"
               />
             </div>
 
@@ -283,7 +283,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 value={dueDay}
                 onChange={(e) => setDueDay(e.target.value)}
                 placeholder="10"
-                className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary font-mono tabular-nums focus:outline-none focus:border-accent"
+                className="w-full font-mono tabular-nums"
               />
             </div>
           </div>
@@ -313,12 +313,12 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               required
-              className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+              className="w-full"
             />
           </div>
 
           {/* Contrapartes: Banco y/o Persona */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border-subtle">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/60">
             <div>
               <label htmlFor="loan-inst" className="block text-xs font-medium text-text-secondary mb-1">
                 Institución Financiera (Opcional)
@@ -327,7 +327,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 id="loan-inst"
                 value={counterpartyInstitutionId}
                 onChange={(e) => setCounterpartyInstitutionId(e.target.value)}
-                className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full"
               >
                 <option value="">Ninguna / Préstamo Privado</option>
                 {institutions.map((inst) => (
@@ -346,7 +346,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                 id="loan-person"
                 value={beneficiaryPersonId}
                 onChange={(e) => setBeneficiaryPersonId(e.target.value)}
-                className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full"
               >
                 <option value="">Consumo Propio (Sin intermediario)</option>
                 {people.map((p) => (
@@ -359,7 +359,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
           </div>
 
           {/* Desembolso inicial en cuenta */}
-          <div className="p-3 bg-surface-2 rounded-control border border-border-subtle space-y-2">
+          <div className="p-3 bg-surface-2 rounded-control border border-border/60 space-y-2">
             <div className="flex items-center gap-2">
               <input
                 id="record-disbursement"
@@ -384,7 +384,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                   id="disbursement-acc"
                   value={disbursementAccountId}
                   onChange={(e) => setDisbursementAccountId(e.target.value)}
-                  className="w-full bg-surface-1 border border-border rounded-control px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-accent"
+                  className="w-full text-xs"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -407,7 +407,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
               placeholder="Condiciones adicionales, número de contrato o destino del dinero..."
-              className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-xs text-text-primary focus:outline-none focus:border-accent"
+              className="w-full !h-auto py-2 text-xs"
             />
           </div>
 
@@ -422,7 +422,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
             <button
               type="submit"
               disabled={saving || !isOnline}
-              className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-control text-xs font-semibold text-white bg-accent hover:brightness-110 transition disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-control text-xs font-semibold text-[color:var(--on-accent)] bg-accent hover:opacity-90 transition disabled:opacity-50"
             >
               {saving ? 'Guardando...' : 'Crear Préstamo'}
             </button>
@@ -431,7 +431,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
 
         {/* Columna Derecha: Live Schedule Preview */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-surface-1 border border-border rounded-panel p-5 space-y-4 sticky top-6">
+          <div className="bg-surface-1 border border-border rounded-card p-5 space-y-4 sticky top-6">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold text-text-primary flex items-center gap-1.5">
                 <Landmark size={15} className="text-accent" /> Simulación de Cuotas (Itaú)
@@ -442,20 +442,20 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-3 bg-surface-2 rounded-control border border-border-subtle">
+              <div className="p-3 bg-surface-2 rounded-control border border-border/60">
                 <span className="text-text-muted block text-[11px]">Cuota Nivelada</span>
                 <span className="font-mono tabular-nums amount font-bold text-sm text-text-primary">
                   {formatMoney(schedule.pureMonthlyPayment, currency)}
                 </span>
               </div>
-              <div className="p-3 bg-surface-2 rounded-control border border-border-subtle">
+              <div className="p-3 bg-surface-2 rounded-control border border-border/60">
                 <span className="text-text-muted block text-[11px]">Total Intereses</span>
                 <span className="font-mono tabular-nums amount font-bold text-sm text-text-secondary">
                   {formatMoney(schedule.totalInterest, currency)}
                 </span>
               </div>
               {includesVat22 && (
-                <div className="p-3 bg-surface-2 rounded-control border border-border-subtle">
+                <div className="p-3 bg-surface-2 rounded-control border border-border/60">
                   <span className="text-text-muted block text-[11px]">IVA 22%</span>
                   <span className="font-mono tabular-nums amount font-bold text-sm text-text-muted">
                     {formatMoney(schedule.totalVat, currency)}
@@ -481,9 +481,9 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
             </div>
 
             {showSchedulePreview && (
-              <div className="max-h-60 overflow-y-auto border border-border-subtle rounded-control bg-surface-2 text-[11px]">
+              <div className="max-h-60 overflow-y-auto border border-border/60 rounded-control bg-surface-2 text-[11px]">
                 <table className="w-full text-left">
-                  <thead className="bg-surface-0 border-b border-border-subtle text-text-muted sticky top-0">
+                  <thead className="bg-surface-0 border-b border-border/60 text-text-muted sticky top-0">
                     <tr>
                       <th className="p-1.5">#</th>
                       <th className="p-1.5">Vto</th>
@@ -492,7 +492,7 @@ export function LoanForm({ institutions, people, accounts }: LoanFormProps) {
                       <th className="p-1.5 text-right">Saldo</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border-subtle">
+                  <tbody className="divide-y divide-border/60">
                     {schedule.installments.map((inst) => (
                       <tr key={inst.period}>
                         <td className="p-1.5 font-mono text-text-muted">{inst.period}</td>

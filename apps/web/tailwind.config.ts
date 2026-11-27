@@ -1,21 +1,28 @@
 import type { Config } from 'tailwindcss'
 
+const withOpacity = (cssVar: string) =>
+  `color-mix(in srgb, var(${cssVar}) calc(<alpha-value> * 100%), transparent)`
+
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
         surface: {
-          0: 'var(--surface-0)', 1: 'var(--surface-1)', 2: 'var(--surface-2)'
+          0: withOpacity('--surface-0'),
+          1: withOpacity('--surface-1'),
+          2: withOpacity('--surface-2')
         },
         text: {
-          primary: 'var(--text-primary)', secondary: 'var(--text-secondary)', muted: 'var(--text-muted)'
+          primary: withOpacity('--text-primary'),
+          secondary: withOpacity('--text-secondary'),
+          muted: withOpacity('--text-muted')
         },
-        border: 'var(--border)',
-        accent: 'var(--accent)',
-        income: 'var(--income)',
-        expense: 'var(--expense)',
-        pending: 'var(--pending)'
+        border: withOpacity('--border'),
+        accent: withOpacity('--accent'),
+        income: withOpacity('--income'),
+        expense: withOpacity('--expense'),
+        pending: withOpacity('--pending')
       },
       fontFamily: {
         mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],

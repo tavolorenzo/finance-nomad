@@ -44,13 +44,13 @@ export function LoanCard({ loan, accounts }: LoanCardProps) {
     : loan.principal
 
   return (
-    <div className="bg-surface-1 border border-border rounded-panel p-5 space-y-4 hover:border-border-subtle transition shadow-sm">
+    <div className="bg-surface-1 border border-border rounded-card p-5 space-y-4 hover:border-text-muted/50 transition">
       {/* Cabecera de la Card */}
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
             <span
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-semibold ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                 isBorrowed
                   ? 'bg-expense/15 text-expense border border-expense/20'
                   : 'bg-income/15 text-income border border-income/20'
@@ -68,19 +68,19 @@ export function LoanCard({ loan, accounts }: LoanCardProps) {
             </span>
 
             {loan.institution?.name && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-surface-2 text-text-secondary border border-border">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-2 text-text-secondary border border-border">
                 <Landmark size={10} /> {loan.institution.name}
               </span>
             )}
 
             {loan.person?.name && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-accent/10 text-accent border border-accent/20">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-accent/10 text-accent border border-accent/20">
                 <User size={10} /> {loan.person.name}
               </span>
             )}
 
             {isPaid && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-semibold bg-income/15 text-income">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-income/15 text-income">
                 <CheckCircle2 size={11} /> Finalizado
               </span>
             )}
@@ -111,7 +111,7 @@ export function LoanCard({ loan, accounts }: LoanCardProps) {
             {paidCount} de {totalCount} cuotas ({progressPercent}%)
           </span>
         </div>
-        <div className="w-full h-2 bg-surface-2 rounded-full overflow-hidden border border-border-subtle">
+        <div className="w-full h-2 bg-surface-2 rounded-full overflow-hidden border border-border/60">
           <div
             className={`h-full transition-all duration-500 rounded-full ${
               isBorrowed ? 'bg-expense' : 'bg-income'
@@ -122,7 +122,7 @@ export function LoanCard({ loan, accounts }: LoanCardProps) {
       </div>
 
       {/* Próximo vencimiento o estado finalizado */}
-      <div className="pt-3 border-t border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+      <div className="pt-3 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
         {nextInstallment ? (
           <div>
             <span className="text-text-muted flex items-center gap-1 text-[11px]">
@@ -139,7 +139,7 @@ export function LoanCard({ loan, accounts }: LoanCardProps) {
           </div>
         ) : (
           <div className="text-text-muted text-[11px] flex items-center gap-1.5">
-            <CheckCircle2 size={13} className="text-income" /> Todas las cuotas se encuentran canceladas
+            <CheckCircle2 size={13} className="text-income" /> Todas las cuotas están canceladas
           </div>
         )}
 
@@ -154,10 +154,10 @@ export function LoanCard({ loan, accounts }: LoanCardProps) {
           {nextInstallment && (
             <button
               onClick={() => setPayingInstallment(true)}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-control text-xs font-semibold text-white transition ${
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-control text-xs font-semibold text-[color:var(--on-accent)] transition ${
                 isBorrowed
-                  ? 'bg-expense hover:brightness-110'
-                  : 'bg-income hover:brightness-110'
+                  ? 'bg-expense hover:opacity-90'
+                  : 'bg-income hover:opacity-90'
               }`}
             >
               {isBorrowed ? (

@@ -77,7 +77,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
           <div>
             <div className="flex flex-wrap items-center gap-1.5 mb-1">
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-semibold ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                   isBorrowed
                     ? 'bg-expense/15 text-expense border border-expense/20'
                     : 'bg-income/15 text-income border border-income/20'
@@ -95,19 +95,19 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
               </span>
 
               {loan.institution?.name && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-surface-2 text-text-secondary border border-border">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-2 text-text-secondary border border-border">
                   <Landmark size={10} /> {loan.institution.name}
                 </span>
               )}
 
               {loan.person?.name && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-medium bg-accent/10 text-accent border border-accent/20">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-accent/10 text-accent border border-accent/20">
                   <User size={10} /> {loan.person.name}
                 </span>
               )}
 
               {isPaid && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill text-[10px] font-semibold bg-income/15 text-income">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-income/15 text-income">
                   <CheckCircle2 size={11} /> Cancelado
                 </span>
               )}
@@ -123,8 +123,8 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
           {nextInstallment && (
             <button
               onClick={() => setPayingNext(true)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-xs font-semibold text-white transition shadow-sm ${
-                isBorrowed ? 'bg-expense hover:brightness-110' : 'bg-income hover:brightness-110'
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-xs font-semibold text-[color:var(--on-accent)] transition ${
+                isBorrowed ? 'bg-expense hover:opacity-90' : 'bg-income hover:opacity-90'
               }`}
             >
               {isBorrowed ? (
@@ -157,7 +157,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
 
       {/* Tarjetas Resumen del Contrato */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface-1 border border-border rounded-panel p-4 space-y-1">
+        <div className="bg-surface-1 border border-border rounded-card p-4 space-y-1">
           <span className="text-[11px] text-text-muted block">Capital Inicial</span>
           <div className="font-mono tabular-nums amount text-xl font-bold text-text-primary">
             {formatMoney(loan.principal, loan.currency)}
@@ -165,7 +165,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
           <span className="text-[10px] text-text-secondary">Moneda: {loan.currency}</span>
         </div>
 
-        <div className="bg-surface-1 border border-border rounded-panel p-4 space-y-1">
+        <div className="bg-surface-1 border border-border rounded-card p-4 space-y-1">
           <span className="text-[11px] text-text-muted block">Saldo Restante</span>
           <div className="font-mono tabular-nums amount text-xl font-bold text-text-primary">
             {formatMoney(remainingBalance, loan.currency)}
@@ -175,7 +175,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
           </div>
         </div>
 
-        <div className="bg-surface-1 border border-border rounded-panel p-4 space-y-1">
+        <div className="bg-surface-1 border border-border rounded-card p-4 space-y-1">
           <span className="text-[11px] text-text-muted block">Condiciones Financieras</span>
           <div className="font-mono tabular-nums text-base font-bold text-text-primary">
             {(loan.tea_rate * 100).toFixed(2)}% TEA
@@ -185,7 +185,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
           </div>
         </div>
 
-        <div className="bg-surface-1 border border-border rounded-panel p-4 space-y-1">
+        <div className="bg-surface-1 border border-border rounded-card p-4 space-y-1">
           <span className="text-[11px] text-text-muted block">Próximo Vencimiento</span>
           {nextInstallment ? (
             <div>
@@ -247,9 +247,9 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
         >
-          <div className="bg-surface-1 border border-border rounded-panel p-6 max-w-sm w-full space-y-4 shadow-xl">
+          <div className="bg-surface-2 border border-border rounded-card p-6 max-w-sm w-full space-y-4">
             <div className="w-10 h-10 rounded-full bg-expense/15 text-expense flex items-center justify-center">
               <AlertTriangle size={20} />
             </div>
@@ -266,7 +266,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={deleting}
-                className="px-3.5 py-1.5 border border-border rounded-control text-xs font-medium text-text-secondary hover:bg-surface-2 transition"
+                className="px-3.5 py-1.5 border border-border rounded-control text-xs font-medium text-text-secondary hover:bg-surface-1 transition"
               >
                 Cancelar
               </button>
@@ -274,7 +274,7 @@ export function LoanDetailClient({ loan, accounts }: LoanDetailClientProps) {
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="px-3.5 py-1.5 rounded-control text-xs font-semibold text-white bg-expense hover:brightness-110 transition"
+                className="px-3.5 py-1.5 rounded-control text-xs font-semibold text-[color:var(--on-accent)] bg-expense hover:opacity-90 transition"
               >
                 {deleting ? 'Desactivando...' : 'Sí, desactivar'}
               </button>

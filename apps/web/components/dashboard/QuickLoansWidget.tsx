@@ -71,7 +71,7 @@ export function QuickLoansWidget({ summary, displayCurrency }: QuickLoansWidgetP
       )}
 
       {loans.length === 0 ? (
-        <div className="p-5 text-center text-xs text-text-muted bg-surface-2/40 rounded-card border border-border-subtle">
+        <div className="p-5 text-center text-xs text-text-muted bg-surface-2/40 rounded-card border border-border/60">
           No tenés préstamos registrados actualmente.{' '}
           <Link href="/loans/new" className="text-accent font-medium hover:underline">
             Crear préstamo
@@ -93,7 +93,7 @@ export function QuickLoansWidget({ summary, displayCurrency }: QuickLoansWidgetP
                       isBorrowed ? 'bg-expense/10 text-expense' : 'bg-income/10 text-income'
                     }`}
                   >
-                    {isBorrowed ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}
+                    {isBorrowed ? <ArrowUpRight size={13} /> : <ArrowDownLeft size={13} />}
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-text-primary truncate">

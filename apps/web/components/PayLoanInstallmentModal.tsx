@@ -85,9 +85,9 @@ export function PayLoanInstallmentModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="pay-installment-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
     >
-      <div className="bg-surface-1 border border-border rounded-panel w-full max-w-md p-6 shadow-xl relative animate-scale-up space-y-5">
+      <div className="bg-surface-2 border border-border rounded-card w-full max-w-md p-6 relative space-y-5">
         <button
           onClick={onClose}
           disabled={saving}
@@ -99,7 +99,7 @@ export function PayLoanInstallmentModal({
 
         {/* Cabecera */}
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-pill text-[11px] font-medium bg-accent/15 text-accent mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-accent/15 text-accent mb-2">
             <Landmark size={12} /> Cuota {installment.period} de {loan.total_installments}
           </div>
           <h2 id="pay-installment-title" className="font-display text-xl font-bold tracking-tight text-text-primary">
@@ -109,7 +109,7 @@ export function PayLoanInstallmentModal({
         </div>
 
         {/* Desglose de la cuota (Opción B) */}
-        <div className="p-3.5 bg-surface-2 rounded-control border border-border-subtle space-y-2">
+        <div className="p-3.5 bg-surface-1 rounded-control border border-border/60 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-text-secondary">Amortización Capital</span>
             <span className="font-mono tabular-nums amount font-medium text-text-primary">
@@ -147,7 +147,7 @@ export function PayLoanInstallmentModal({
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
               disabled={saving || success}
-              className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+              className="w-full"
               required
             >
               <option value="" disabled>Elegí una cuenta</option>
@@ -169,7 +169,7 @@ export function PayLoanInstallmentModal({
               value={paidDate}
               onChange={(e) => setPaidDate(e.target.value)}
               disabled={saving || success}
-              className="w-full bg-surface-2 border border-border rounded-control px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+              className="w-full"
               required
             />
           </div>
@@ -179,24 +179,24 @@ export function PayLoanInstallmentModal({
               type="button"
               onClick={onClose}
               disabled={saving || success}
-              className="px-4 py-2 border border-border rounded-control text-xs font-medium text-text-secondary hover:bg-surface-2 transition"
+              className="px-4 py-2 border border-border rounded-control text-xs font-medium text-text-secondary hover:bg-surface-1 transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving || success}
-              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-control text-xs font-semibold text-white transition ${
+              className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-control text-xs font-semibold text-[color:var(--on-accent)] transition ${
                 success
                   ? 'bg-income'
                   : isOutcome
-                  ? 'bg-expense hover:brightness-110'
-                  : 'bg-income hover:brightness-110'
+                  ? 'bg-expense hover:opacity-90'
+                  : 'bg-income hover:opacity-90'
               }`}
             >
               {success ? (
                 <>
-                  <Check size={14} /> ¡Registrado!
+                  <Check size={14} /> Registrado
                 </>
               ) : saving ? (
                 'Procesando...'
