@@ -85,7 +85,8 @@ Stack de fallback: `'IBM Plex Mono', ui-monospace, monospace` / `'Space Grotesk'
 
 | Componente | Tipo | Responsabilidad |
 |---|---|---|
-| `Navigation.tsx` | Layout | Barra de navegación responsive (sidebar en desktop, bottom bar en mobile) con selector de tema y badge de sync. |
+| `Navigation.tsx` | Layout | Barra de navegación responsive (sidebar colapsable con expansión por hover y pin fijo en escritorio, bottom bar en mobile) con badge de sync e ícono de marca. |
+| `BrandIcon.tsx` | Identidad | Isotipo vectorial "Meridiano & Ledger" (`mark` / `badge`) adaptado a modo claro y oscuro mediante tokens CSS (`--accent`, `--text-primary`, `--surface-0`, `--border`). |
 | `SyncStatusBadge.tsx` | Feedback | Indicador del Outbox local (Al día, Sincronizando, Guardado local, Error con botón Reintentar). |
 | `TransactionForm.tsx` | Formulario | Carga de gastos, ingresos, transferencias y cuotas con actualización zero-wait (< 16ms). |
 | `TransactionsList.tsx` | Lista | Feed reactivo de transacciones con carga inicial de 10 días y paginación histórica bajo demanda. |
@@ -114,9 +115,7 @@ Stack de fallback: `'IBM Plex Mono', ui-monospace, monospace` / `'Space Grotesk'
 
 **Mobile (< 768px):** tab bar inferior fija, 5 ítems: `Inicio · Cuentas · + (acción central, FAB) · Movimientos · Más`. "Más" despliega Personas, Presupuesto, Préstamos, Portafolio, Ajustes. El formulario universal se abre como bottom sheet full-screen, no modal centrado.
 
-**Web (≥ 1024px):** sidebar fija izquierda con los mismos ítems sin colapsar (no hace falta el menú "Más" — hay lugar para los 9). Contenido central en grilla de hasta 3 columnas para cards de cuentas. El formulario universal se abre como panel modal centrado de 480px, no bottom sheet.
-
-**Tablet (768–1023px):** sidebar colapsada a solo íconos, mismo contenido central que web a 2 columnas.
+**Web y Tablet (≥ 768px):** sidebar izquierda colapsada por defecto a solo íconos (`64px` / `w-16`) que se expande al pasar el cursor por encima (`224px` / `w-56`, superpuesta sin empujar el contenido) y puede fijarse permanentemente con el botón de pin (`md:pl-56`, con preferencia persistida en `localStorage` y cookie `fn_sidebar_pinned`). Contenido central en grilla de hasta 2 columnas en tablet (`768–1023px`) y hasta 3 columnas en web (`≥ 1024px`). El formulario universal se abre como panel modal centrado de 480px, no bottom sheet.
 
 Breakpoints: `sm 375px` (mobile base) · `md 768px` · `lg 1024px` · `xl 1440px`.
 

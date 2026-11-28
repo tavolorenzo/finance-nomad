@@ -12,6 +12,30 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.31.0] - 2026-11-28
+### Agregado
+- **Identidad gráfica oficial e ícono "Meridiano & Ledger" con soporte Claro / Oscuro (`BrandIcon.tsx`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icons/*`)**:
+  - Nuevo componente vectorial `<BrandIcon />` (`variant="mark" | "badge"`) construido 100% sobre tokens CSS de `globals.css` (`--accent`, `--text-primary`, `--surface-0`, `--border`) para alternar automáticamente entre modo claro y oscuro.
+  - Favicon vectorial adaptativo (`app/icon.svg`) con `@media (prefers-color-scheme: dark)` + fallback multi-resolución `app/favicon.ico` (`16×16` y `32×32`).
+  - Set completo de íconos PWA y iOS en variante oscura (`#10161F` + `#F0B454` + `#EDEFF2`): `app/apple-icon.png` (`180×180`), `public/icons/icon-192.png`, `public/icons/icon-512.png` y `public/icons/icon-maskable-512.png`.
+  - Cobertura unitaria en `components/BrandIcon.test.tsx`.
+
+### Modificado
+- **Manifiesto PWA, viewport y Service Worker (`app/manifest.ts`, `app/layout.tsx`, `public/sw.js`)**:
+  - Actualización de `background_color` y `theme_color` del manifiesto a `#10161F` (reemplazando placeholders `#09090b` / `#3b82f6`) y registro completo de íconos `any` y `maskable`.
+  - Exportación de `viewport.themeColor` dual (`#F5F5F2` en claro y `#10161F` en oscuro) en `app/layout.tsx`.
+  - Incremento de `CACHE_NAME` a `fn-static-v2` en `public/sw.js` con precacheo de `/icons/icon-192.png`.
+- **Integración de marca en interfaz (`Navigation.tsx`, `app/login/page.tsx`, `docs/design-system.md`)**:
+  - Reemplazo del badge textual `FN` del sidebar colapsado por `<BrandIcon variant="badge" />` e inclusión de `<BrandIcon />` junto al título de marca en el header mobile, sidebar expandido y pantalla de login.
+
+## [2.30.5] - 2026-11-28
+### Modificado
+- **Barra lateral colapsable con expansión por hover y fijado persistente en escritorio (`Navigation.tsx`, `ProtectedShell.tsx`, `LogoutButton.tsx`, `lib/sidebar.ts`, `(protected)/layout.tsx`)**:
+  - En escritorio (`md:` / $\ge 768\text{px}$), el sidebar arranca colapsado por defecto en modo rail de solo íconos (`w-16`) con alineación fija de íconos y tooltips accesibles.
+  - Al pasar el cursor por encima (`mouseEnter`), el sidebar se expande suavemente a `w-56` superpuesto sobre el contenido (`z-40`) sin provocar saltos de layout, y vuelve a colapsarse al retirar el cursor (`mouseLeave`).
+  - Se agrega el botón **Fijar / Desfijar barra lateral** (`Pin` / `PinOff`) en la cabecera del sidebar para dejarlo abierto de forma fija ajustando el margen izquierdo del contenido (`md:pl-56`), con persistencia en `localStorage` y cookie `fn_sidebar_pinned` para evitar parpadeos en SSR y funcionar offline.
+  - Cobertura unitaria en `lib/sidebar.test.ts` y `components/Navigation.test.tsx`, además de actualización de `docs/design-system.md` y Centro de Ayuda (`help-data.ts`).
+
 ## [2.30.4] - 2026-11-28
 ### Corregido
 - **Navegación y copy contextual para tarjetas de crédito en `/accounts/[id]` y `/accounts/[id]/edit` (`AccountDetailClient.tsx`, `accounts/[id]/edit/page.tsx`, `AccountForm.tsx`, PRD §4.2)**:

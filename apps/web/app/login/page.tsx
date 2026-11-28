@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { sendPasswordResetEmail } from '@/lib/auth/password-reset'
 import { getSignUpErrorMessage, getSignInErrorMessage } from '@/lib/auth/password-errors'
 import { isValidEmail, checkUserExists } from '@/lib/auth/user-lookup'
+import { BrandIcon } from '@/components/BrandIcon'
 
 type Step = 'email' | 'password_login' | 'password_signup' | 'reset'
 
@@ -183,8 +184,11 @@ export default function LoginPage() {
     <main className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-sm bg-surface-1 border border-border rounded-card p-6 space-y-4 shadow-sm">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary">Finance Nomad</h1>
-          <p className="text-sm text-text-secondary mt-1">
+          <div className="flex items-center gap-2.5">
+            <BrandIcon variant="badge" size={34} />
+            <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary">Finance Nomad</h1>
+          </div>
+          <p className="text-sm text-text-secondary mt-1.5">
             {step === 'reset'
               ? 'Restablecé tu contraseña'
               : step === 'password_signup'

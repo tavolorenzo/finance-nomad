@@ -5,7 +5,13 @@ import { createClient } from '@/lib/supabase/client'
 import { clearLedgerDb } from '@/lib/storage/outbox-db'
 import { LogOut } from 'lucide-react'
 
-export function LogoutButton({ variant = 'row' }: { variant?: 'row' | 'icon' }) {
+export function LogoutButton({
+  variant = 'row',
+  collapsed = false
+}: {
+  variant?: 'row' | 'icon'
+  collapsed?: boolean
+}) {
   const router = useRouter()
 
   async function handleLogout() {
@@ -25,8 +31,20 @@ export function LogoutButton({ variant = 'row' }: { variant?: 'row' | 'icon' }) 
   }
 
   return (
-    <button onClick={handleLogout} className="flex items-center gap-2 text-sm text-text-secondary py-2">
-      <LogOut size={16} /> Cerrar sesión
+    <button
+      onClick={handleLogout}
+      aria-label="Cerrar sesión"
+      title={collapsed ? 'Cerrar sesión' : undefined}
+      className="flex items-center gap-3 w-full h-10 px-[13px] rounded-control text-sm text-text-secondary hover:text-text-primary hover:bg-surface-2/70 transition-colors overflow-hidden whitespace-nowrap"
+    >
+      <LogOut size={18} className="shrink-0" />
+      <span
+        className={`transition-opacity duration-150 ${
+          collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        Cerrar sesión
+      </span>
     </button>
   )
 }

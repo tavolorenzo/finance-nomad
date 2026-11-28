@@ -32,7 +32,8 @@ describe('Navigation', () => {
     vi.clearAllMocks()
     vi.mocked(navigation.usePathname).mockReturnValue('/dashboard')
     vi.mocked(versionModule.getEnvironmentInfo).mockReturnValue({
-      version: '2.8.0',
+      version: '2.31.0',
+      commitSha: null,
       env: 'production',
       label: 'Producción',
       description: 'Producción',
@@ -75,5 +76,43 @@ describe('Navigation', () => {
     fireEvent.click(closeBtn)
 
     expect(screen.queryByRole('dialog', { name: /más opciones/i })).not.toBeInTheDocument()
+  })
+
+  it('inicia colapsada en escritorio y se expande al hacer hover', () => {
+    render(<Navigation isPinned={false} onTogglePin={vi.fn()} />)
+    const aside = screen.getByLabelText('Navegación principal')
+
+    expect(aside).toHaveAttribute('data-expanded', 'false')
+    expect(aside).toHaveAttribute('data-pinned', 'false')
+    expect(aside.className).toContain('md:w-16')
+    expect(within(aside).getByRole('img', { name: 'Finance Nomad' })).toBeInTheDocument()
+
+    fireEvent.mouseEnter(aside)
+    expect(aside).toHaveAttribute('data-expanded', 'true')
+    expect(aside.className).toContain('md:w-56')
+    expect(screen.getByRole('button', { name: 'Fijar barra lateral' })).toBeInTheDocument()
+
+    fireEvent.mouseLeave(aside)
+    expect(aside).toHaveAttribute('data-expanded', 'false')
+    expect(aside.className).toContain('md:w-16')
+  })
+
+  it('se mantiene expandida cuando está fijada y permite alternar el pin', () => {
+    const onTogglePin = vi.fn()
+    render(<Navigation isPinned={true} onTogglePin={onTogglePin} />)
+    const aside = screen.getByLabelText('Navegación principal')
+
+    expect(aside).toHaveAttribute('data-expanded', 'true')
+    expect(aside).toHaveAttribute('data-pinned', 'true')
+    expect(aside.className).toContain('md:w-56')
+
+    const unpinBtn = screen.getByRole('button', { name: 'Desfijar barra lateral' })
+    expect(unpinBtn).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(unpinBtn)
+    expect(onTogglePin).toHaveBeenCalledTimes(1)
+
+    fireEvent.mouseLeave(aside)
+    expect(aside).toHaveAttribute('data-expanded', 'true')
   })
 })

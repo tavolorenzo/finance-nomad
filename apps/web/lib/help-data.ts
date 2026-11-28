@@ -873,6 +873,14 @@ export const FAQ_ITEMS: FaqItem[] = [
     relatedWikiSlug: 'analisis-reportes-y-kpis'
   },
   {
+    id: 'faq-desktop-sidebar',
+    question: '¿Cómo fijo o colapso la barra lateral en escritorio?',
+    answer: 'En pantallas de escritorio, la barra lateral arranca colapsada mostrando solo los íconos para darte más espacio de trabajo. Al pasar el cursor por encima se expande automáticamente sin mover el contenido. Si preferís dejarla fija y siempre abierta, hacé clic en el ícono de pin en la esquina superior derecha de la barra lateral; tu preferencia se guarda automáticamente en ese dispositivo.',
+    category: 'core',
+    categoryLabel: 'Navegación & Interfaz',
+    tags: ['sidebar', 'barra lateral', 'colapsar', 'expandir', 'hover', 'fijar', 'pinear', 'escritorio']
+  },
+  {
     id: 'faq-oauth-providers',
     question: '¿Puedo iniciar sesión con Google?',
     answer: 'Sí. Podés usar "Continuar con Google" en la pantalla de inicio de sesión para entrar al instante sin tener que recordar contraseñas ni esperar códigos de verificación por email.',

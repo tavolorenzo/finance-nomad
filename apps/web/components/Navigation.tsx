@@ -6,10 +6,11 @@ import { useState } from 'react'
 import {
   Home, Wallet, Plus, List, Menu, X, CreditCard,
   Users, PiggyBank, Landmark, TrendingUp, Settings,
-  BarChart3, Tags, HelpCircle
+  BarChart3, Tags, HelpCircle, Pin, PinOff
 } from 'lucide-react'
 import { LogoutButton } from './LogoutButton'
 import { SyncStatusBadge } from './SyncStatusBadge'
+import { BrandIcon } from './BrandIcon'
 import { getEnvironmentInfo } from '@/lib/version'
 import { useOptionalLedger } from '@/lib/ledger/ledger-context'
 
@@ -30,24 +31,55 @@ const MORE_ITEMS = [
   { href: '/settings', label: 'Ajustes', icon: Settings, ready: true }
 ]
 
-function NavLink({ href, label, icon: Icon, active }: any) {
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  collapsed = false
+}: {
+  href: string
+  label: string
+  icon: any
+  active: boolean
+  collapsed?: boolean
+}) {
   return (
     <Link
       href={href}
-      className={`flex items-center gap-3 px-3 py-2 rounded-control text-sm ${active ? 'bg-accent/15 text-accent font-medium' : 'text-text-secondary'
-        }`}
+      title={collapsed ? label : undefined}
+      aria-label={label}
+      className={`flex items-center gap-3 h-10 px-[13px] rounded-control text-sm overflow-hidden whitespace-nowrap transition-colors ${
+        active
+          ? 'bg-accent/15 text-accent font-medium'
+          : 'text-text-secondary hover:text-text-primary hover:bg-surface-2/70'
+      }`}
     >
-      <Icon size={18} />
-      {label}
+      <Icon size={18} className="shrink-0" />
+      <span
+        className={`transition-opacity duration-150 ${
+          collapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        {label}
+      </span>
     </Link>
   )
 }
 
-export function Navigation() {
+export interface NavigationProps {
+  isPinned?: boolean
+  onTogglePin?: () => void
+}
+
+export function Navigation({ isPinned = false, onTogglePin }: NavigationProps = {}) {
   const pathname = usePathname() ?? ''
   const [moreOpen, setMoreOpen] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
   const envInfo = getEnvironmentInfo()
   const ledger = useOptionalLedger()
+
+  const isExpanded = isPinned || isHovered
 
   const hasCreditCards = (ledger?.accounts ?? []).some((a) => a.type === 'credit_card')
 
@@ -72,51 +104,147 @@ export function Navigation() {
     <div>
       {/* ── Top bar mobile (< md) ── */}
       <header className="md:hidden sticky top-0 inset-x-0 h-12 bg-surface-1/90 backdrop-blur border-b border-border flex items-center justify-between px-4 z-30">
-        <div className="font-display text-base font-medium">Finance Nomad</div>
+        <div className="flex items-center gap-2 font-display text-base font-medium">
+          <BrandIcon size={22} />
+          <span>Finance Nomad</span>
+        </div>
         <SyncStatusBadge />
       </header>
 
       {/* ── Sidebar web (>= md) ── */}
-      <aside className="hidden md:flex md:flex-col md:fixed md:inset-y-0 md:left-0 md:w-56 md:border-r md:border-border md:bg-surface-1 md:p-4">
-        <div className="flex items-center justify-between mb-6 px-2">
-          <div className="font-display text-lg font-medium">Finance Nomad</div>
-          <SyncStatusBadge />
+      <aside
+        aria-label="Navegación principal"
+        data-expanded={isExpanded ? 'true' : 'false'}
+        data-pinned={isPinned ? 'true' : 'false'}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 md:left-0 md:z-40 md:border-r md:border-border md:bg-surface-1 md:py-4 md:px-2.5 transition-[width] duration-200 ease-out overflow-hidden ${
+          isExpanded ? 'md:w-56' : 'md:w-16'
+        }`}
+      >
+        <div className="flex items-center justify-between h-10 mb-5">
+          {isExpanded ? (
+            <>
+              <div className="flex items-center gap-2 font-display text-base font-medium whitespace-nowrap truncate pl-1.5">
+                <BrandIcon size={22} />
+                <span className="truncate">Finance Nomad</span>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <SyncStatusBadge />
+                {onTogglePin && (
+                  <button
+                    type="button"
+                    onClick={onTogglePin}
+                    aria-label={isPinned ? 'Desfijar barra lateral' : 'Fijar barra lateral'}
+                    aria-pressed={isPinned}
+                    title={isPinned ? 'Desfijar barra lateral' : 'Fijar barra lateral'}
+                    className={`flex items-center justify-center w-7 h-7 rounded-control transition-colors ${
+                      isPinned
+                        ? 'bg-accent/15 text-accent hover:bg-accent/25'
+                        : 'text-text-muted hover:text-text-primary hover:bg-surface-2'
+                    }`}
+                  >
+                    {isPinned ? <PinOff size={15} /> : <Pin size={15} />}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div
+              title="Finance Nomad"
+              className="mx-auto flex items-center justify-center shrink-0"
+            >
+              <BrandIcon variant="badge" size={36} title="Finance Nomad" />
+            </div>
+          )}
         </div>
+
         <Link
           href="/transactions/new"
-          className="flex items-center justify-center gap-2 w-full mb-4 bg-accent text-[color:var(--on-accent)] py-2.5 rounded-control text-sm font-medium"
+          aria-label="Cargar movimiento"
+          title={!isExpanded ? 'Cargar movimiento' : undefined}
+          className="flex items-center gap-2.5 h-10 w-full mb-4 px-[13px] bg-accent text-[color:var(--on-accent)] rounded-control text-sm font-medium overflow-hidden whitespace-nowrap"
         >
-          <Plus size={16} />
-          Cargar movimiento
+          <Plus size={18} className="shrink-0" />
+          <span
+            className={`transition-opacity duration-150 ${
+              isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            Cargar movimiento
+          </span>
         </Link>
-        <nav className="flex-1 space-y-1">
+
+        <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden">
           {mainItems.map((item) => (
-            <NavLink key={item.href} {...item} active={isActive(item.href)} />
+            <NavLink
+              key={item.href}
+              {...item}
+              active={isActive(item.href)}
+              collapsed={!isExpanded}
+            />
           ))}
           <div className="h-px bg-border my-3" />
           {MORE_ITEMS.map((item) =>
             item.ready ? (
-              <NavLink key={item.href} {...item} active={isActive(item.href)} />
+              <NavLink
+                key={item.href}
+                {...item}
+                active={isActive(item.href)}
+                collapsed={!isExpanded}
+              />
             ) : (
-              <div key={item.href} className="flex items-center gap-3 px-3 py-2 text-sm text-text-muted">
-                <item.icon size={18} />
-                {item.label}
-                <span className="text-xs">· pronto</span>
+              <div
+                key={item.href}
+                title={!isExpanded ? item.label : undefined}
+                className="flex items-center gap-3 h-10 px-[13px] text-sm text-text-muted overflow-hidden whitespace-nowrap"
+              >
+                <item.icon size={18} className="shrink-0" />
+                <span
+                  className={`transition-opacity duration-150 ${
+                    isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  {item.label}
+                  <span className="text-xs"> · pronto</span>
+                </span>
               </div>
             )
           )}
         </nav>
+
         <div className="border-t border-border pt-3 space-y-2">
-          <div className="flex items-center justify-between px-2 text-[11px] text-text-muted">
-            <span className="font-mono tabular-nums">v{envInfo.version}</span>
-            <span className={`inline-flex items-center gap-1 font-medium ${envInfo.isProduction ? 'text-income' : 'text-accent'
-              }`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${envInfo.isProduction ? 'bg-income' : 'bg-accent'
-                }`} />
-              {envInfo.label}
-            </span>
+          <div
+            title={!isExpanded ? `v${envInfo.version} · ${envInfo.label}` : undefined}
+            className={`flex items-center h-5 text-[11px] text-text-muted overflow-hidden whitespace-nowrap ${
+              isExpanded ? 'justify-between px-2' : 'justify-center'
+            }`}
+          >
+            {isExpanded ? (
+              <>
+                <span className="font-mono tabular-nums">v{envInfo.version}</span>
+                <span
+                  className={`inline-flex items-center gap-1 font-medium ${
+                    envInfo.isProduction ? 'text-income' : 'text-accent'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      envInfo.isProduction ? 'bg-income' : 'bg-accent'
+                    }`}
+                  />
+                  {envInfo.label}
+                </span>
+              </>
+            ) : (
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  envInfo.isProduction ? 'bg-income' : 'bg-accent'
+                }`}
+              />
+            )}
           </div>
-          <LogoutButton />
+          <LogoutButton collapsed={!isExpanded} />
         </div>
       </aside>
 

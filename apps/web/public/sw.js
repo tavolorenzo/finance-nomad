@@ -1,8 +1,8 @@
 // Service Worker — Finance Nomad
 // Provee resiliencia offline para el shell de la aplicación (CSS, JS, fuentes) y páginas cacheadas
 
-const CACHE_NAME = 'fn-static-v1'
-const PRECACHE_URLS = ['/', '/dashboard']
+const CACHE_NAME = 'fn-static-v2'
+const PRECACHE_URLS = ['/', '/dashboard', '/icons/icon-192.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -1,3 +1,4 @@
+import type { Metadata, Viewport } from 'next'
 import { cookies } from 'next/headers'
 import { Inter, Space_Grotesk, IBM_Plex_Mono } from 'next/font/google'
 import './globals.css'
@@ -24,7 +25,7 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: 'swap'
 })
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Finance Nomad',
   description: 'Finanzas personales multi-moneda para vida nómada',
   manifest: '/manifest.webmanifest',
@@ -33,6 +34,13 @@ export const metadata = {
     statusBarStyle: 'black-translucent',
     title: 'Finance Nomad'
   }
+}
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F5F5F2' },
+    { media: '(prefers-color-scheme: dark)', color: '#10161F' }
+  ]
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .bg { fill: #F5F5F2; stroke: #E2E1DC; }
+    .meridian { stroke: #C4791E; }
+    .bar { fill: #C4791E; }
+    .dot { fill: #1A1D22; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #10161F; stroke: #2A3340; }
+      .meridian { stroke: #F0B454; }
+      .bar { fill: #F0B454; }
+      .dot { fill: #EDEFF2; }
+    }
+  </style>
+  <rect class="bg" x="1.5" y="1.5" width="61" height="61" rx="14" stroke-width="2" />
+  <g transform="translate(6.4 6.4) scale(0.8)">
+    <circle class="meridian" cx="32" cy="32" r="18" stroke-width="4.8" />
+    <rect class="bar" x="30" y="23.6" width="26" height="4.8" />
+    <rect class="bar" x="8" y="35.6" width="26" height="4.8" />
+    <circle class="dot" cx="23.5" cy="26" r="2.7" />
+  </g>
+</svg>
