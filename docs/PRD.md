@@ -309,7 +309,9 @@ CREATE TABLE master_transactions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Funciones RPC Clave (Migración 0008)
+-- Funciones RPC Clave (Migraciones 0008, 0018 y 0019)
 -- get_account_balances_summary(): Agregación en SQL de saldos y compromisos diferidos por cuenta.
 -- commit_ledger_bundle(p_bundle_id, p_bundle_type, p_rows): Inserción atómica e idempotente de bundles.
+-- user_settings.user_type ('STANDARD' | 'PREMIUM' | 'ADMIN'): Segmentación de planes y control de acceso administrativo con protección por trigger contra auto-escalado vía RLS.
+-- admin_purge_user_ledger_data(p_user_id) (solo entorno dev): Purga segura habilitada para service_role para sincronización de solo lectura Prod -> Dev.
 ```

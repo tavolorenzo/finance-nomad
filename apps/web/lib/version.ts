@@ -19,8 +19,58 @@ export interface RemoteVersionPayload {
   timestamp?: string
 }
 
+export interface EnvironmentSwitchTarget {
+  label: string
+  shortLabel: string
+  url: string
+  targetEnv: 'development' | 'production'
+}
+
 export function getAppVersion(): string {
-  return process.env.NEXT_PUBLIC_APP_VERSION || '2.31.0'
+  return process.env.NEXT_PUBLIC_APP_VERSION || '2.32.0'
+}
+
+function normalizeHttpUrl(raw?: string | null): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null
+    }
+    return parsed.toString().replace(/\/$/, '')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Resuelve el destino del switch de entornos exclusivamente en servidor (variables sin prefijo NEXT_PUBLIC_).
+ * Debe entregarse al cliente únicamente cuando el usuario autenticado es ADMIN.
+ */
+export function getEnvironmentSwitchTarget(): EnvironmentSwitchTarget | null {
+  const env = getAppEnvironment()
+
+  if (env === 'production') {
+    const devUrl = normalizeHttpUrl(process.env.DEV_APP_URL)
+    if (!devUrl) return null
+    return {
+      label: 'Ir a Desarrollo',
+      shortLabel: 'Dev',
+      url: devUrl,
+      targetEnv: 'development'
+    }
+  }
+
+  const prodUrl = normalizeHttpUrl(process.env.PROD_APP_URL)
+  if (!prodUrl) return null
+  return {
+    label: 'Ir a Producción',
+    shortLabel: 'Prod',
+    url: prodUrl,
+    targetEnv: 'production'
+  }
 }
 
 export function getCommitSha(): string | null {

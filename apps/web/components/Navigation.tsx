@@ -6,13 +6,14 @@ import { useState } from 'react'
 import {
   Home, Wallet, Plus, List, Menu, X, CreditCard,
   Users, PiggyBank, Landmark, TrendingUp, Settings,
-  BarChart3, Tags, HelpCircle, Pin, PinOff
+  BarChart3, Tags, HelpCircle, Pin, PinOff, ArrowLeftRight
 } from 'lucide-react'
 import { LogoutButton } from './LogoutButton'
 import { SyncStatusBadge } from './SyncStatusBadge'
 import { BrandIcon } from './BrandIcon'
-import { getEnvironmentInfo } from '@/lib/version'
+import { getEnvironmentInfo, type EnvironmentSwitchTarget } from '@/lib/version'
 import { useOptionalLedger } from '@/lib/ledger/ledger-context'
+import { normalizeUserType, type UserType } from '@/lib/types'
 
 const BASE_MAIN_ITEMS = [
   { href: '/dashboard', label: 'Inicio', icon: Home },
@@ -70,15 +71,24 @@ function NavLink({
 export interface NavigationProps {
   isPinned?: boolean
   onTogglePin?: () => void
+  initialUserType?: UserType
+  envSwitchTarget?: EnvironmentSwitchTarget | null
 }
 
-export function Navigation({ isPinned = false, onTogglePin }: NavigationProps = {}) {
+export function Navigation({
+  isPinned = false,
+  onTogglePin,
+  initialUserType = 'STANDARD',
+  envSwitchTarget = null
+}: NavigationProps = {}) {
   const pathname = usePathname() ?? ''
   const [moreOpen, setMoreOpen] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
   const envInfo = getEnvironmentInfo()
   const ledger = useOptionalLedger()
 
+  const effectiveUserType = normalizeUserType(ledger?.settings?.user_type ?? initialUserType)
+  const isAdmin = effectiveUserType === 'ADMIN'
   const isExpanded = isPinned || isHovered
 
   const hasCreditCards = (ledger?.accounts ?? []).some((a) => a.type === 'credit_card')
@@ -214,36 +224,53 @@ export function Navigation({ isPinned = false, onTogglePin }: NavigationProps = 
         </nav>
 
         <div className="border-t border-border pt-3 space-y-2">
-          <div
-            title={!isExpanded ? `v${envInfo.version} · ${envInfo.label}` : undefined}
-            className={`flex items-center h-5 text-[11px] text-text-muted overflow-hidden whitespace-nowrap ${
-              isExpanded ? 'justify-between px-2' : 'justify-center'
-            }`}
-          >
-            {isExpanded ? (
-              <>
-                <span className="font-mono tabular-nums">v{envInfo.version}</span>
+          {isAdmin && (
+            <div
+              title={!isExpanded ? `v${envInfo.version} · ${envInfo.label}` : undefined}
+              className={`flex items-center h-6 text-[11px] text-text-muted overflow-hidden whitespace-nowrap ${
+                isExpanded ? 'justify-between px-2 gap-1.5' : 'justify-center'
+              }`}
+            >
+              {isExpanded ? (
+                <>
+                  <span className="font-mono tabular-nums shrink-0">v{envInfo.version}</span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 font-medium ${
+                        envInfo.isProduction ? 'text-income' : 'text-accent'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          envInfo.isProduction ? 'bg-income' : 'bg-accent'
+                        }`}
+                      />
+                      {envInfo.label}
+                    </span>
+                    {envSwitchTarget && (
+                      <a
+                        href={envSwitchTarget.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={envSwitchTarget.label}
+                        aria-label={envSwitchTarget.label}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-control border border-border bg-surface-2 text-text-secondary hover:text-text-primary hover:border-accent/50 transition-colors text-[10px] font-medium shrink-0"
+                      >
+                        <ArrowLeftRight size={10} />
+                        {envSwitchTarget.shortLabel}
+                      </a>
+                    )}
+                  </div>
+                </>
+              ) : (
                 <span
-                  className={`inline-flex items-center gap-1 font-medium ${
-                    envInfo.isProduction ? 'text-income' : 'text-accent'
+                  className={`w-2 h-2 rounded-full ${
+                    envInfo.isProduction ? 'bg-income' : 'bg-accent'
                   }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      envInfo.isProduction ? 'bg-income' : 'bg-accent'
-                    }`}
-                  />
-                  {envInfo.label}
-                </span>
-              </>
-            ) : (
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  envInfo.isProduction ? 'bg-income' : 'bg-accent'
-                }`}
-              />
-            )}
-          </div>
+                />
+              )}
+            </div>
+          )}
           <LogoutButton collapsed={!isExpanded} />
         </div>
       </aside>
@@ -332,15 +359,38 @@ export function Navigation({ isPinned = false, onTogglePin }: NavigationProps = 
               )
             )}
             <div className="border-t border-border pt-3 mt-2 space-y-2">
-              <div className="flex items-center justify-between px-2 text-[11px] text-text-muted">
-                <span className="font-mono tabular-nums">v{envInfo.version}</span>
-                <span className={`inline-flex items-center gap-1 font-medium ${envInfo.isProduction ? 'text-income' : 'text-accent'
-                  }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${envInfo.isProduction ? 'bg-income' : 'bg-accent'
-                    }`} />
-                  {envInfo.label}
-                </span>
-              </div>
+              {isAdmin && (
+                <div className="flex items-center justify-between px-2 text-[11px] text-text-muted gap-2">
+                  <span className="font-mono tabular-nums">v{envInfo.version}</span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 font-medium ${
+                        envInfo.isProduction ? 'text-income' : 'text-accent'
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          envInfo.isProduction ? 'bg-income' : 'bg-accent'
+                        }`}
+                      />
+                      {envInfo.label}
+                    </span>
+                    {envSwitchTarget && (
+                      <a
+                        href={envSwitchTarget.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={envSwitchTarget.label}
+                        aria-label={envSwitchTarget.label}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-control border border-border bg-surface-1 text-text-secondary hover:text-text-primary transition-colors text-[11px] font-medium"
+                      >
+                        <ArrowLeftRight size={11} />
+                        {envSwitchTarget.shortLabel}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
               <LogoutButton />
             </div>
           </div>

@@ -140,7 +140,8 @@ export async function GET() {
     settings: settings ?? {
       user_id: user.id,
       display_currency: 'EUR',
-      theme: 'system'
+      theme: 'system',
+      user_type: 'STANDARD'
     },
     accounts: accounts ?? [],
     categories: categories ?? [],

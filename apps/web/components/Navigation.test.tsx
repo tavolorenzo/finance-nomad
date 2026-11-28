@@ -115,4 +115,32 @@ describe('Navigation', () => {
     fireEvent.mouseLeave(aside)
     expect(aside).toHaveAttribute('data-expanded', 'true')
   })
+
+  it('oculta versión e indicador de entorno en la sidebar para usuarios STANDARD y PREMIUM', () => {
+    render(<Navigation isPinned={true} initialUserType="STANDARD" />)
+    expect(screen.queryByText('v2.31.0')).not.toBeInTheDocument()
+    expect(screen.queryByText('Producción')).not.toBeInTheDocument()
+  })
+
+  it('muestra versión, indicador de entorno y switch _blank para usuarios ADMIN', () => {
+    render(
+      <Navigation
+        isPinned={true}
+        initialUserType="ADMIN"
+        envSwitchTarget={{
+          label: 'Ir a Desarrollo',
+          shortLabel: 'Dev',
+          url: 'https://finance-nomad-dev.vercel.app',
+          targetEnv: 'development'
+        }}
+      />
+    )
+    expect(screen.getByText('v2.31.0')).toBeInTheDocument()
+    expect(screen.getByText('Producción')).toBeInTheDocument()
+
+    const switchLink = screen.getByRole('link', { name: 'Ir a Desarrollo' })
+    expect(switchLink).toHaveAttribute('href', 'https://finance-nomad-dev.vercel.app')
+    expect(switchLink).toHaveAttribute('target', '_blank')
+    expect(switchLink).toHaveAttribute('rel', 'noopener noreferrer')
+  })
 })

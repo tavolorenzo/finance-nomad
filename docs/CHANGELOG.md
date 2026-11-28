@@ -12,6 +12,23 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.32.0] - 2026-11-28
+### Agregado
+- **Soporte de roles `user_type` (`STANDARD` | `PREMIUM` | `ADMIN`) para futuras suscripciones y administración (`supabase/migrations/0018_user_type.sql`, `lib/types.ts`, `app/api/bootstrap/route.ts`)**:
+  - Nueva columna `user_type` en `user_settings` con valor por defecto `STANDARD`, trigger `trg_on_auth_user_created_settings` para altas nuevas y trigger de seguridad `trg_protect_user_type` que impide auto-escalado de privilegios vía RLS desde el cliente.
+- **Switch seguro de entornos `Prod ↔ Dev` exclusivo para `ADMIN` (`lib/version.ts`, `(protected)/layout.tsx`, `ProtectedShell.tsx`, `Navigation.tsx`, `SystemInfoCard.tsx`)**:
+  - Resolución server-only de `DEV_APP_URL` y `PROD_APP_URL` mediante `getEnvironmentSwitchTarget()`, entregada al cliente únicamente si `user_type === 'ADMIN'` (sin exponer la URL de desarrollo en el bundle JS público).
+  - Botón de salto rápido en nueva pestaña (`target="_blank" rel="noopener noreferrer"`) junto al indicador de entorno en la barra lateral y en **Ajustes → Sistema y entorno**.
+- **Sincronización de solo lectura `Prod → Dev` desde Ajustes (`supabase/migrations/0019_dev_sync_rpc.sql`, `lib/admin/sync-from-prod.ts`, `app/api/admin/sync-from-prod/route.ts`, `SystemInfoCard.tsx`)**:
+  - Endpoint `POST /api/admin/sync-from-prod` protegido por 4 candados server-side (entorno no productivo, verificación de rol `ADMIN` en DB y correo confirmado, bloqueo anti-autocopia por host/project-ref, y conexión Postgres `READ ONLY` con rol `readonly_sync`).
+  - Copia remapeada de todas las tablas del ledger preservando integridad referencial y limpieza automática de caché local IndexedDB al finalizar.
+  - Cobertura unitaria en `lib/admin/sync-from-prod.test.ts`, `lib/version.test.ts`, `components/Navigation.test.tsx` y `components/SystemInfoCard.test.tsx`.
+
+### Modificado
+- **Visibilidad segmentada por rol en Sidebar y Ajustes (`Navigation.tsx`, `app/(protected)/settings/page.tsx`, `lib/help-data.ts`, `docs/PRD.md`)**:
+  - Ocultamiento de versión e indicador de entorno en la sidebar (escritorio y móvil) y del panel **Sistema y entorno** en `/settings` para usuarios `STANDARD` y `PREMIUM`.
+  - Incorporación del badge de plan/rol (`Estándar` / `Premium` / `Admin`) y la versión instalada dentro de la tarjeta **Cuenta** en `/settings`.
+
 ## [2.31.0] - 2026-11-28
 ### Agregado
 - **Identidad gráfica oficial e ícono "Meridiano & Ledger" con soporte Claro / Oscuro (`BrandIcon.tsx`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icons/*`)**:

@@ -3,6 +3,7 @@ import {
   getAppVersion,
   getAppEnvironment,
   getEnvironmentInfo,
+  getEnvironmentSwitchTarget,
   getCommitSha,
   isUpdateAvailable
 } from './version'
@@ -19,9 +20,9 @@ describe('version and environment utility', () => {
   })
 
   it('obtiene la versión por defecto o de variable de entorno', () => {
-    expect(getAppVersion()).toBe('2.31.0')
-    process.env.NEXT_PUBLIC_APP_VERSION = '2.31.0'
-    expect(getAppVersion()).toBe('2.31.0')
+    expect(getAppVersion()).toBe('2.32.0')
+    process.env.NEXT_PUBLIC_APP_VERSION = '2.32.0'
+    expect(getAppVersion()).toBe('2.32.0')
   })
 
   it('extrae commitSha abreviado a 7 caracteres cuando está configurado', () => {
@@ -84,5 +85,33 @@ describe('version and environment utility', () => {
     expect(info.isDevelopment).toBe(false)
     expect(info.label).toBe('Producción')
     expect(info.supabaseHost).toBe('xyzcompany.supabase.co')
+  })
+
+  it('resuelve el switch de entornos server-only según el entorno activo', () => {
+    delete process.env.DEV_APP_URL
+    delete process.env.PROD_APP_URL
+    process.env.NEXT_PUBLIC_APP_ENV = 'production'
+    expect(getEnvironmentSwitchTarget()).toBeNull()
+
+    process.env.DEV_APP_URL = 'https://finance-nomad-dev.vercel.app/'
+    expect(getEnvironmentSwitchTarget()).toEqual({
+      label: 'Ir a Desarrollo',
+      shortLabel: 'Dev',
+      url: 'https://finance-nomad-dev.vercel.app',
+      targetEnv: 'development'
+    })
+
+    process.env.NEXT_PUBLIC_APP_ENV = 'development'
+    process.env.PROD_APP_URL = 'https://finance-nomad.vercel.app/'
+    expect(getEnvironmentSwitchTarget()).toEqual({
+      label: 'Ir a Producción',
+      shortLabel: 'Prod',
+      url: 'https://finance-nomad.vercel.app',
+      targetEnv: 'production'
+    })
+
+    // Rechaza esquemas no HTTP/HTTPS
+    process.env.PROD_APP_URL = 'javascript:alert(1)'
+    expect(getEnvironmentSwitchTarget()).toBeNull()
   })
 })

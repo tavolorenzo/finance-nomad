@@ -411,11 +411,11 @@ export const WIKI_ARTICLES: WikiArticle[] = [
       },
       {
         title: 'Detección de Nueva Versión y Actualización Limpia',
-        content: 'Cuando estás conectado y se publica una nueva versión de Finance Nomad, la app lo detecta en segundo plano al recuperar el foco de la pestaña (o desde el botón "Buscar actualización" en Ajustes) y te muestra un aviso superior no intrusivo. Al tocar "Actualizar / Recargar", el sistema renueva la caché del Service Worker y carga las mejoras al instante sin afectar tus datos locales.',
-        tip: 'En Ajustes > Sistema y entorno podés ver la versión instalada y verificar actualizaciones manualmente cuando quieras.'
+        content: 'Cuando estás conectado y se publica una nueva versión de Finance Nomad, la app lo detecta en segundo plano al recuperar el foco de la pestaña y te muestra un aviso superior no intrusivo. Al tocar "Actualizar / Recargar", el sistema renueva la caché del Service Worker y carga las mejoras al instante sin afectar tus datos locales.',
+        tip: 'En Ajustes > Cuenta podés consultar tu tipo de plan y la versión instalada en cualquier momento.'
       }
     ],
-    relatedFaqIds: ['faq-offline-airplane', 'faq-offline-sync', 'faq-offline-pwa', 'faq-app-version-update']
+    relatedFaqIds: ['faq-offline-airplane', 'faq-offline-sync', 'faq-offline-pwa', 'faq-app-version-update', 'faq-user-type-plans']
   },
   {
     id: 'wiki-loans',
@@ -776,10 +776,19 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'faq-app-version-update',
     question: '¿Cómo me entero cuando hay una nueva versión de Finance Nomad publicada?',
-    answer: 'La aplicación verifica automáticamente en segundo plano al volver a la pestaña (si tenés conexión) si se publicó una versión más reciente. Cuando hay una actualización disponible, aparece un aviso discreto en la parte superior con el botón "Actualizar / Recargar", que limpia la caché del navegador y aplica los cambios en un toque. También podés verificarlo manualmente desde Ajustes > Sistema y entorno.',
+    answer: 'La aplicación verifica automáticamente en segundo plano al volver a la pestaña (si tenés conexión) si se publicó una versión más reciente. Cuando hay una actualización disponible, aparece un aviso discreto en la parte superior con el botón "Actualizar / Recargar", que limpia la caché del navegador y aplica los cambios en un toque. También podés ver tu versión activa en Ajustes > Cuenta.',
     category: 'offline',
     categoryLabel: 'Offline & Datos',
     tags: ['versión', 'actualización', 'recargar', 'nueva versión', 'pwa', 'ajustes'],
+    relatedWikiSlug: 'modo-offline-y-sincronizacion'
+  },
+  {
+    id: 'faq-user-type-plans',
+    question: '¿Qué significan los tipos de cuenta Estándar, Premium y Admin?',
+    answer: 'Cada cuenta en Finance Nomad nace por defecto con tipo Estándar. El tipo Premium queda preparado para futuras funciones avanzadas y suscripciones, mientras que el rol Admin habilita controles internos de sistema, cambio de entorno y mantenimiento. Podés ver tu tipo de cuenta y versión activa en Ajustes > Cuenta.',
+    category: 'offline',
+    categoryLabel: 'Offline & Datos',
+    tags: ['plan', 'estándar', 'premium', 'admin', 'cuenta', 'suscripción', 'ajustes'],
     relatedWikiSlug: 'modo-offline-y-sincronizacion'
   },
   {

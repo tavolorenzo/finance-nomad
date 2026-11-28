@@ -4,12 +4,17 @@ import { useState } from 'react'
 import {
   getEnvironmentInfo,
   isUpdateAvailable,
+  type EnvironmentSwitchTarget,
   type RemoteVersionPayload
 } from '@/lib/version'
 import {
   reloadWithCleanCache,
   VERSION_DETECTED_EVENT
 } from './VersionUpdateBanner'
+import { useOnlineStatus } from '@/lib/hooks/use-online-status'
+import { clearLedgerDb } from '@/lib/storage/outbox-db'
+import { useOptionalLedger } from '@/lib/ledger/ledger-context'
+import type { SyncFromProdCounts } from '@/lib/admin/sync-from-prod'
 import {
   Server,
   Database,
@@ -18,15 +23,30 @@ import {
   CheckCircle2,
   ShieldAlert,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  ArrowLeftRight,
+  DownloadCloud
 } from 'lucide-react'
 
-export function SystemInfoCard() {
+export interface SystemInfoCardProps {
+  envSwitchTarget?: EnvironmentSwitchTarget | null
+}
+
+export function SystemInfoCard({ envSwitchTarget = null }: SystemInfoCardProps = {}) {
   const info = getEnvironmentInfo()
+  const isOnline = useOnlineStatus()
+  const ledger = useOptionalLedger()
+
   const [checking, setChecking] = useState(false)
   const [checkStatus, setCheckStatus] = useState<'idle' | 'up-to-date' | 'update-available' | 'error'>('idle')
   const [remoteVersion, setRemoteVersion] = useState<RemoteVersionPayload | null>(null)
   const [reloading, setReloading] = useState(false)
+
+  // Estado de sincronización Prod -> Dev (solo habilitada fuera de producción)
+  const [confirmSyncOpen, setConfirmSyncOpen] = useState(false)
+  const [syncingProd, setSyncingProd] = useState(false)
+  const [syncResult, setSyncResult] = useState<SyncFromProdCounts | null>(null)
+  const [syncError, setSyncError] = useState<string | null>(null)
 
   const handleCheckUpdate = async () => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -66,32 +86,78 @@ export function SystemInfoCard() {
     await reloadWithCleanCache()
   }
 
+  const handleSyncFromProd = async () => {
+    if (!isOnline || info.isProduction) return
+    setSyncingProd(true)
+    setSyncError(null)
+    setSyncResult(null)
+    try {
+      const res = await fetch('/api/admin/sync-from-prod', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      })
+      const payload = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setSyncError(payload?.error || 'No se pudo completar la sincronización desde producción.')
+        return
+      }
+
+      setSyncResult(payload.counts as SyncFromProdCounts)
+      setConfirmSyncOpen(false)
+
+      // Limpiar caché local de dev y recargar el estado en memoria con los datos recién copiados
+      await clearLedgerDb().catch(() => {})
+      if (ledger?.refresh) {
+        await ledger.refresh()
+      }
+    } catch {
+      setSyncError('Error de red al intentar sincronizar desde producción.')
+    } finally {
+      setSyncingProd(false)
+    }
+  }
+
   return (
     <div className="bg-surface-1 border border-border rounded-card p-4 space-y-4">
-      {/* Cabecera con título y badge de entorno */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Cabecera con título, badge de entorno y switch de entorno */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Server size={18} className="text-text-secondary" />
           <h2 className="text-sm font-medium text-text-secondary">Sistema y entorno</h2>
         </div>
 
-        {/* Badge visual según entorno */}
-        {info.isProduction ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-income/15 text-income border border-income/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-income" />
-            Producción
-          </span>
-        ) : info.isStaging ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-pending/15 text-pending border border-pending/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-pending animate-pulse" />
-            Pre-producción
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/30">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-            Desarrollo
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {/* Badge visual según entorno */}
+          {info.isProduction ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-income/15 text-income border border-income/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-income" />
+              Producción
+            </span>
+          ) : info.isStaging ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-pending/15 text-pending border border-pending/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-pending animate-pulse" />
+              Pre-producción
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-accent/15 text-accent border border-accent/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+              Desarrollo
+            </span>
+          )}
+
+          {envSwitchTarget && (
+            <a
+              href={envSwitchTarget.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-medium bg-surface-2 text-text-primary border border-border hover:border-accent/50 transition-colors"
+            >
+              <ArrowLeftRight size={13} />
+              {envSwitchTarget.label}
+            </a>
+          )}
+        </div>
       </div>
 
       {/* Banner contextual según el entorno */}
@@ -186,6 +252,87 @@ export function SystemInfoCard() {
           </p>
         </div>
       </div>
+
+      {/* Sincronización Prod -> Dev (solo disponible cuando se ejecuta en dev/staging) */}
+      {!info.isProduction && (
+        <div className="bg-surface-0 border border-border rounded-control p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <p className="text-xs font-medium text-text-primary flex items-center gap-1.5">
+                <DownloadCloud size={14} className="text-accent" />
+                Sincronizar datos desde Producción
+              </p>
+              <p className="text-[11px] text-text-muted">
+                Traé una copia de solo lectura de tus datos reales a esta base de desarrollo. Producción nunca se modifica.
+              </p>
+            </div>
+
+            {!confirmSyncOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSyncError(null)
+                  setConfirmSyncOpen(true)
+                }}
+                disabled={!isOnline || syncingProd}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-medium bg-accent text-[color:var(--on-accent)] hover:opacity-90 transition disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={syncingProd ? 'animate-spin' : ''} />
+                Sincronizar Prod → Dev
+              </button>
+            )}
+          </div>
+
+          {!isOnline && (
+            <p className="text-[11px] text-pending">
+              Necesitás conexión a internet para sincronizar desde producción.
+            </p>
+          )}
+
+          {confirmSyncOpen && (
+            <div className="bg-surface-1 border border-border rounded-control p-2.5 space-y-2">
+              <p className="text-xs text-text-primary">
+                Esto va a reemplazar tus registros actuales de desarrollo por los datos de producción. ¿Seguimos?
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSyncFromProd}
+                  disabled={!isOnline || syncingProd}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control text-xs font-medium bg-accent text-[color:var(--on-accent)] hover:opacity-90 transition disabled:opacity-50"
+                >
+                  <RefreshCw size={12} className={syncingProd ? 'animate-spin' : ''} />
+                  {syncingProd ? 'Sincronizando...' : 'Confirmar sincronización'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmSyncOpen(false)}
+                  disabled={syncingProd}
+                  className="px-3 py-1.5 rounded-control text-xs font-medium bg-surface-2 text-text-secondary hover:text-text-primary border border-border transition disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {syncError && (
+            <p className="text-xs text-expense">{syncError}</p>
+          )}
+
+          {syncResult && (
+            <div className="text-[11px] text-income space-y-1">
+              <p className="font-medium flex items-center gap-1">
+                <CheckCircle2 size={13} />
+                Sincronización completada y caché local actualizada.
+              </p>
+              <p className="text-text-muted font-mono tabular-nums">
+                Cuentas: {syncResult.accounts} · Movimientos: {syncResult.master_transactions} · Presupuesto: {syncResult.budget_estimates} · Préstamos: {syncResult.loans} · Portafolio: {syncResult.portfolio_transactions}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       <p className="text-xs text-text-muted">
         {info.isProduction

@@ -51,10 +51,27 @@ export interface ActiveCurrency {
   custom_rate_against_global?: number
 }
 
+export type UserType = 'STANDARD' | 'PREMIUM' | 'ADMIN'
+
+export const USER_TYPE_LABELS: Record<UserType, string> = {
+  STANDARD: 'Estándar',
+  PREMIUM: 'Premium',
+  ADMIN: 'Admin'
+}
+
+export function normalizeUserType(value?: string | null): UserType {
+  const upper = value?.toUpperCase()
+  if (upper === 'ADMIN' || upper === 'PREMIUM' || upper === 'STANDARD') {
+    return upper
+  }
+  return 'STANDARD'
+}
+
 export interface UserSettings {
   user_id: string
   display_currency: string
   theme: 'system' | 'light' | 'dark'
+  user_type?: UserType
   whatsapp_template?: string | null
   onboarding_completed?: boolean
   active_currencies?: ActiveCurrency[]
