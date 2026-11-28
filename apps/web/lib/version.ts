@@ -27,7 +27,7 @@ export interface EnvironmentSwitchTarget {
 }
 
 export function getAppVersion(): string {
-  return process.env.NEXT_PUBLIC_APP_VERSION || '2.32.0'
+  return process.env.NEXT_PUBLIC_APP_VERSION || '2.32.1'
 }
 
 function normalizeHttpUrl(raw?: string | null): string | null {

@@ -12,6 +12,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## [Unreleased]
 
+## [2.32.1] - 2026-11-28
+### Corregido
+- **Bucle de redirección infinito `/dashboard` ↔ `/welcome` tras login OAuth (`app/(protected)/dashboard/page.tsx`)**:
+  - Se eliminó la columna inexistente `due_day` del `select` de `accounts` en `DashboardPage` (la tabla `accounts` solo define `closing_day`), que hacía fallar la consulta y dejaba `accounts` vacío.
+  - Se agregó guarda `!accountsRes.error && !settingsRes.error` antes de redirigir a `/welcome` para impedir bucles de redirección ante errores transitorios de consulta.
+  - Cobertura de regresión en `app/(protected)/dashboard/page.test.tsx`.
+
 ## [2.32.0] - 2026-11-28
 ### Agregado
 - **Soporte de roles `user_type` (`STANDARD` | `PREMIUM` | `ADMIN`) para futuras suscripciones y administración (`supabase/migrations/0018_user_type.sql`, `lib/types.ts`, `app/api/bootstrap/route.ts`)**:

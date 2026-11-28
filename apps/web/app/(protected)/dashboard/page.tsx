@@ -55,7 +55,7 @@ export default async function DashboardPage() {
         .maybeSingle(),
       supabase
         .from('accounts')
-        .select('id, name, type, currency_native, closing_day, due_day, credit_limit, is_active, institutions!inner(name)')
+        .select('id, name, type, currency_native, closing_day, credit_limit, is_active, institutions!inner(name)')
         .eq('is_active', true)
         .eq('institutions.is_active', true)
         .returns<(Account & { institutions: { name: string } })[]>(),
@@ -108,7 +108,8 @@ export default async function DashboardPage() {
     balances = balancesRes
 
     // Redirección inteligente al asistente de bienvenida si no hay cuentas configuradas
-    if (accounts.length === 0 && !settings?.onboarding_completed) {
+    // (solo cuando las consultas respondieron sin error para evitar bucles /dashboard <-> /welcome)
+    if (!accountsRes.error && !settingsRes.error && accounts.length === 0 && !settings?.onboarding_completed) {
       redirect('/welcome')
     }
 

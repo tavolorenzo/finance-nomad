@@ -216,4 +216,93 @@ describe('DashboardPage Server Component', () => {
     expect(mockRedirect).not.toHaveBeenCalled()
     expect(result).toBeDefined()
   })
+
+  it('no redirige a /welcome si la consulta de cuentas devuelve error y no pide columnas inexistentes', async () => {
+    mockGetAuthenticatedUser.mockResolvedValue({ id: 'user-dev' })
+    let accountsSelectArg = ''
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'user_settings') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: vi.fn().mockResolvedValue({ data: { display_currency: 'EUR', onboarding_completed: false }, error: null })
+            })
+          })
+        }
+      }
+      if (table === 'accounts') {
+        return {
+          select: (cols: string) => {
+            accountsSelectArg = cols
+            return {
+              eq: () => ({
+                eq: () => ({
+                  returns: vi.fn().mockResolvedValue({ data: null, error: { message: 'transient error' } })
+                })
+              })
+            }
+          }
+        }
+      }
+      if (table === 'master_transactions') {
+        return {
+          select: () => ({
+            order: () => ({
+              limit: () => ({
+                returns: vi.fn().mockResolvedValue({ data: [] })
+              })
+            })
+          })
+        }
+      }
+      if (table === 'budget_estimates') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: vi.fn().mockResolvedValue({ data: [] })
+            })
+          })
+        }
+      }
+      if (table === 'loans') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: vi.fn().mockResolvedValue({ data: [] })
+            })
+          })
+        }
+      }
+      if (table === 'people') {
+        return {
+          select: () => ({
+            returns: vi.fn().mockResolvedValue({ data: [] })
+          })
+        }
+      }
+      if (table === 'categories') {
+        return {
+          select: () => ({
+            order: () => ({
+              returns: vi.fn().mockResolvedValue({ data: [] })
+            })
+          })
+        }
+      }
+      return {
+        select: () => ({
+          order: () => ({
+            returns: vi.fn().mockResolvedValue({ data: [] })
+          }),
+          returns: vi.fn().mockResolvedValue({ data: [] })
+        })
+      }
+    })
+
+    const result = await DashboardPage()
+    expect(accountsSelectArg).not.toContain('due_day')
+    expect(mockRedirect).not.toHaveBeenCalled()
+    expect(result).toBeDefined()
+  })
 })
